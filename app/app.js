@@ -6,7 +6,7 @@ let uploadedImage = null;
 let certReceiptId = null;
 let activePetId = "ea159d8da";
 let lastRiskPct = 0;
-let pendingDonation = { amountUsd: 2, amountMyr: 10, context: "queue", petKey: "bobi", label: "Bobi" };
+let pendingDonation = { amountUsd: 2, amountMyr: 9, context: "queue", petKey: "bobi", label: "Bobi" };
 let demoTotalMyr = 0;
 let demoTotalUsd = 0;
 let toastTimer = null;
@@ -931,7 +931,15 @@ async function init() {
   });
 
   ["cardPetName", "cardTheme", "cardMode", "cardCaption"].forEach((id) => {
-    document.getElementById(id).addEventListener("input", () => { updateCardModeUI(); renderCard(); });
+    document.getElementById(id).addEventListener("input", () => {
+      if (id === "cardPetName") {
+        const typed = document.getElementById("cardPetName").value.trim().toLowerCase();
+        const match = Object.values(PRESETS).find((p) => p.petName.toLowerCase() === typed);
+        activePetId = match ? match.petId : "DEMO-NEW";
+      }
+      updateCardModeUI();
+      renderCard();
+    });
     document.getElementById(id).addEventListener("change", () => { updateCardModeUI(); renderCard(); });
   });
 
