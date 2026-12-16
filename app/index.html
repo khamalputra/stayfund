@@ -22,7 +22,7 @@
 
       <div class="runtime-spec" title="All ML scoring and image rendering execute locally inside your browser">
         <span class="spec-dot" aria-hidden="true"></span>
-        <span>Client-side · $0.00 / 1k users · <strong id="bundleSizeLabel">12.2 KB</strong></span>
+        <span>Client-side · $0.00 / 1k users · <strong id="bundleSizeLabel">11.5 KB</strong></span>
       </div>
     </div>
 
@@ -216,7 +216,7 @@
                 Create free HD poster
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
               </button>
-              <button type="button" id="sponsorDayBtn" class="btn btn-link-light">Preview donor flow (RM10 / ~$2)</button>
+              <button type="button" id="sponsorDayBtn" class="btn btn-link-light">Preview donor flow (RM9 / ~$2)</button>
             </div>
           </div>
         </div>
@@ -231,7 +231,7 @@
           <h2>Shelters export posters free. Donors &amp; pet owners fund daily care.</h2>
         </div>
         <p class="section-lede">
-          Photos stay on your device via HTML5 Canvas. Switch between a free watermark-free Shelter Poster or an optional donor Supporter Certificate (RM10 / ~$2 = 1 care day).
+          Photos stay on your device via HTML5 Canvas. Switch between a free watermark-free Shelter Poster or an optional donor Supporter Certificate (RM9 / ~$2 = 1 care day at 4.50 MYR/USD).
         </p>
       </div>
 
@@ -240,7 +240,7 @@
         <div class="col-heading">
           <div>
             <h3>Urgent Care Queue <span class="mono-label">(Donor View)</span></h3>
-            <p class="muted-text">Verified PetID listings sorted by predicted risk. Daily cap of <strong>RM50 (~$10)/pet</strong> prevents fund concentration and abuse.</p>
+            <p class="muted-text">Verified PetID listings sorted by predicted risk. Daily cap of <strong>RM45 (~$10)/pet</strong> prevents fund concentration and abuse.</p>
           </div>
           <div class="session-total-box" aria-live="polite">
             <span class="mono-label">Demo funds routed</span>
@@ -293,7 +293,7 @@
                 <span>Card Purpose</span>
                 <select id="cardMode">
                   <option value="adoption" selected>Shelter Adoption Poster (100% Free HD)</option>
-                  <option value="supporter">Donor / Owner Supporter Certificate (Optional RM10 / ~$2)</option>
+                  <option value="supporter">Donor / Owner Supporter Certificate (Optional RM9 / ~$2)</option>
                 </select>
               </label>
               <label class="field full-span">
@@ -335,7 +335,7 @@
           </div>
           <div class="export-bar" id="exportBar">
             <button type="button" id="downloadPrimaryBtn" class="btn btn-ink full-btn">Download Free HD Poster (PNG)</button>
-            <button type="button" id="unlockCertBtn" class="btn btn-signal full-btn" hidden>Get Verified Supporter Receipt (RM10 / ~$2)</button>
+            <button type="button" id="unlockCertBtn" class="btn btn-signal full-btn" hidden>Get Verified Supporter Receipt (RM9 / ~$2)</button>
           </div>
           <p id="certNote" class="muted-text mt-12">
             Shelter posters are always watermark-free and include a PetFinder.my donor link and QR placeholder.
@@ -485,7 +485,7 @@
           <div class="safeguards-box mt-20">
             <h4 class="safeguards-title">Practical Abuse &amp; Bot Safeguards</h4>
             <ul class="plain-list">
-              <li><span class="list-dash">01</span><span><strong>Daily cap per pet (RM50 / ~$10):</strong> Limits concentration risk if a single listing is gamed.</span></li>
+              <li><span class="list-dash">01</span><span><strong>Daily cap per pet (RM45 / ~$10):</strong> Limits concentration risk if a single listing is gamed.</span></li>
               <li><span class="list-dash">02</span><span><strong>Verified PetID payout gate:</strong> Funds route only to verified PetFinder.my shelter listings, never arbitrary forms.</span></li>
               <li><span class="list-dash">03</span><span><strong>Anti-gaming anomaly check:</strong> Flags repeated urgent keywords or missing-photo listings before entering the donor queue.</span></li>
               <li><span class="list-dash">04</span><span><strong>Server-side receipt verification:</strong> Production Supporter Certificates issue a signed receipt ID via payment webhook, not a client JS toggle.</span></li>
@@ -508,7 +508,7 @@
       </p>
       <dl class="receipt-list">
         <div><dt>Pet / Purpose</dt><dd id="modalPetTarget">Bobi</dd></div>
-        <div><dt>Demo amount</dt><dd id="modalAmount">RM10 (~$2.00)</dd></div>
+        <div><dt>Demo amount</dt><dd id="modalAmount">RM9 (~$2.00)</dd></div>
         <div><dt>Shelter impact</dt><dd id="modalImpact">1 day of food &amp; care</dd></div>
         <div><dt>Server / GPU fee</dt><dd>$0.00</dd></div>
       </dl>
@@ -525,6 +525,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

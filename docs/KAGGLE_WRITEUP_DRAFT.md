@@ -7,7 +7,7 @@ Small animal shelters and independent rescuers rarely struggle because people do
 
 **StayFund** runs **100% client-side** at **$0/month hosting and $0.00 inference cost per 1,000 active users**, with clear separation between the two sides of fundraising:
 1. **Shelters & Rescuers (100% Free, No Watermarks):** Use **01 Shelter Intake** to estimate >100-day wait risk, review plain-language drivers and controllable listing fixes, and export **free clean HD adoption posters** (`1080×1350` PNG) with a PetFinder.my link and QR placeholder.
-2. **Donors & Pet Owners (Funding Engine):** Browse the **Urgent Care Queue** (verified `PetID` listings sorted by risk, capped at **RM50 / ~$10 per pet per day**) to sponsor meals (**RM10 / ~$2 = 1 day of care**), or earn an optional **Supporter Certificate** with a demo receipt ID.
+2. **Donors & Pet Owners (Funding Engine):** Browse the **Urgent Care Queue** (verified `PetID` listings sorted by risk, capped at **RM45 / ~$10 per pet per day**) to sponsor meals (**RM9 / ~$2 = 1 day of care** at `4.50 MYR/USD`), or earn an optional **Supporter Certificate** with a demo receipt ID.
 
 ## 2. Data, Validation & Error Analysis
 We trained on two official PetFinder.my datasets and kept our [public Kaggle Notebook](https://www.kaggle.com/code/khamalputra/pawlift-studio) as the single source of truth exporting all three JSON files (`adoption_risk_model.json`, `photo_appeal_model.json`, `metrics_summary.json`) read directly by the web app.
@@ -52,7 +52,7 @@ Using 5-Fold CV, the 12 binary metadata flags do not beat predicting the global 
 | \$5,000 (RM22,500 · 500 pets) | 140.2 (28.0%) | **314.0 (62.8%)** | **+123.9%** |
 
 ### Net Funds Raised per 1,000 Active Users (After Gateway Fees)
-- **Hosting & ML Inference:** **`$0.00 / 1,000 users`** (static CDN, **`12.2 KB`** total ML bundle).
+- **Hosting & ML Inference:** **`$0.00 / 1,000 users`** (static CDN, **`11.5 KB`** active runtime ML model).
 - **Conservative (2.0% × $5 = $100 gross):** Net **$95.60 (RM430)** via FPX (~RM1 flat) · **$91.10** via Stripe (2.9% + $0.30).
 - **Base (3.5% × $6 = $210 gross):** Net **$202.30 (RM910)** via FPX · **$193.41** via Stripe.
 - **Optimistic (5.0% × $8 = $400 gross):** Net **$389.00 (RM1,750)** via FPX · **$373.40** via Stripe.
@@ -60,7 +60,7 @@ Using 5-Fold CV, the 12 binary metadata flags do not beat predicting the global 
 *(Displayed MYR equivalents use `4.50 MYR/USD`.)*
 
 ## 4. Practical Abuse & Bot Safeguards
-1. **Daily Sponsorship Cap (RM50 / ~$10 per pet):** Limits concentration if a single listing is gamed.
+1. **Daily Sponsorship Cap (RM45 / ~$10 per pet):** Limits concentration if a single listing is gamed.
 2. **Verified `PetID` Payout Gate:** Donor funds route only to verified PetFinder.my shelter listings, never arbitrary user forms.
 3. **Anti-Gaming Anomaly Flag:** Detects keyword stuffing (≥4 urgency terms) and missing-photo listings in the UI, holding them for review before automated donor queue placement.
 4. **Server-Side Receipt Verification:** The demo simulates payments locally with `SF-DEMO-XXXX` receipt IDs; production certificates are issued by a signed payment gateway webhook (FPX / Stripe), never a client-side toggle.
@@ -69,6 +69,6 @@ Using 5-Fold CV, the 12 binary metadata flags do not beat predicting the global 
 - **Simulated Payments:** No real money is collected in this hackathon demo.
 - **Language Scope:** TF-IDF keywords are primarily English; Bahasa Melayu / Chinese tokenization is a logical next step for Malaysia.
 - **Public Kaggle Notebook:** https://www.kaggle.com/code/khamalputra/pawlift-studio
-- **GitHub Repository:** https://github.com/khamalputra/pawlift
+- **GitHub Repository:** https://github.com/khamalputra/stayfund
 - **Live Working Demo:** `[INSERT VERCEL URL]`
 - **Walkthrough Video (≤3 min):** `[INSERT YOUTUBE URL]`

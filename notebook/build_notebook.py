@@ -34,10 +34,10 @@ def code(text):
 
 
 cells = [
-    md("""# PawLift: Zero-Cost Adoption Risk Router & Client-Side Card Studio
-**PetFinder.my - AI Fur Good (Kaggle Hackathon)**
+    md("""# StayFund: Zero-Cost Adoption Risk Router & Client-Side Card Studio
+**PetFinder.my - AI Fur Good (Kaggle Hackathon)** *(Kaggle URL slug `pawlift-studio` retained from initial draft).*
 
-This notebook is the **single source of truth** for the **PawLift** web app. It trains, rigorously validates, audits, and exports all three JSON artifacts loaded by the browser (`adoption_risk_model.json`, `photo_appeal_model.json`, and `metrics_summary.json`).
+This notebook is the **single source of truth** for the **StayFund** web app. It trains, rigorously validates, audits, and exports the active runtime model (`adoption_risk_model.json`), the negative-result metadata model (`photo_appeal_model.json`), and `metrics_summary.json`.
 
 **Key rigor upgrades in this version:**
 1. **Rescuer-grouped validation (`StratifiedGroupKFold`):** Reports both standard `StratifiedKFold` and `StratifiedGroupKFold(groups=RescuerID)` to expose real-world generalization to brand-new shelters.
@@ -379,7 +379,7 @@ for kw in ["vaccination", "adopting", "caring", "baby"]:
 
     md("""## 5. Fundraising Allocation & Net Revenue per 1,000 Active Users
 We report **both**:
-1. **Urgency routing uplift** on unseen-rescuer (`StratifiedGroupKFold`) out-of-fold predictions (`RM45 / $10 = 5 days of care`).
+1. **Urgency routing uplift** on unseen-rescuer (`StratifiedGroupKFold`) out-of-fold predictions (`RM45 / $10 = 5 days of care` at `4.50 MYR/USD`, i.e., `RM9 / ~$2` per day).
 2. **Conservative Net Fundraising Math per 1,000 Active Users**, deducting realistic payment gateway fees (**FPX ~RM1.00 / ~$0.22 flat** for Malaysia local donors, and **Stripe ~2.9% + $0.30** benchmark)."""),
 
     code("""COST_PER_PET_USD = 10.0
@@ -397,9 +397,9 @@ for budget in [500, 1000, 2500, 5000]:
         "budget_myr": round(budget * MYR_PER_USD),
         "pets_supported": n_slots,
         "random_at_risk_reached": round(rand_avg, 1),
-        "pawlift_at_risk_reached": round(paw_hits, 1),
+        "stayfund_at_risk_reached": round(paw_hits, 1),
         "precision_random_pct": round(rand_avg / n_slots * 100.0, 1),
-        "precision_pawlift_pct": round(paw_hits / n_slots * 100.0, 1),
+        "precision_stayfund_pct": round(paw_hits / n_slots * 100.0, 1),
         "uplift_pct": round(uplift, 1),
     })
 
@@ -439,13 +439,13 @@ fig, ax = plt.subplots(figsize=(9.5, 3.8))
 x = np.arange(len(sim_df))
 w = 0.34
 ax.bar(x - w/2, sim_df["precision_random_pct"], width=w, color="#9C9588", label="Random allocation")
-ax.bar(x + w/2, sim_df["precision_pawlift_pct"], width=w, color=SIGNAL, label="PawLift router (GroupKFold OOF)")
+ax.bar(x + w/2, sim_df["precision_stayfund_pct"], width=w, color=SIGNAL, label="StayFund router (GroupKFold OOF)")
 ax.set_xticks(x)
 ax.set_xticklabels([f"${b:,} (RM{m:,})\\n{p} pets" for b, m, p in zip(sim_df["budget_usd"], sim_df["budget_myr"], sim_df["pets_supported"])])
 ax.set_ylabel("% funded slots reaching >100-day pets")
 ax.set_title("Unseen-Rescuer Allocation Efficiency (StratifiedGroupKFold)", loc="left", fontweight="bold")
 for i, row in sim_df.iterrows():
-    ax.text(i + w/2, row["precision_pawlift_pct"] + 1.5, f"+{row['uplift_pct']:.0f}%",
+    ax.text(i + w/2, row["precision_stayfund_pct"] + 1.5, f"+{row['uplift_pct']:.0f}%",
             ha="center", fontsize=9, fontweight="bold", color=SIGNAL)
 ax.set_ylim(0, 92)
 ax.legend(frameon=False)
@@ -510,7 +510,7 @@ tfidf_export = {
 }
 
 risk_export = {
-    "model_name": "PawLift Adoption Risk (Tabular + 300 Cleaned TF-IDF LogReg)",
+    "model_name": "StayFund Adoption Risk (Tabular + 300 Cleaned TF-IDF LogReg)",
     "target": "P(AdoptionSpeed == 4 | not adopted after 100 days)",
     "fee_clip_max": FEE_CLIP_MAX,
     "vocab_size": len(tfidf_export),
@@ -524,7 +524,7 @@ risk_export = {
 }
 
 photo_export = {
-    "model_name": "PawLift Photo Appeal (12-Attribute Ridge)",
+    "model_name": "StayFund Photo Appeal (12-Attribute Ridge)",
     "target": "Pawpularity score (0-100)",
     "intercept": round(float(final_ridge.intercept_), 4),
     "features": PHOTO_FEATURES,
@@ -546,9 +546,12 @@ with open(risk_path, "w", encoding="utf-8") as f:
 with open(photo_path, "w", encoding="utf-8") as f:
     json.dump(photo_export, f, indent=2)
 
-total_bundle = os.path.getsize(risk_path) + os.path.getsize(photo_path)
+# Active browser runtime bundle loads ONLY adoption_risk_model.json
+# (photo_appeal_model.json is excluded because Model B is a reported negative result)
+runtime_bundle_bytes = os.path.getsize(risk_path)
 
 summary = {
+    "project_name": "StayFund",
     "source_notebook": "https://www.kaggle.com/code/khamalputra/pawlift-studio",
     "datasets": {
         "adoption_rows": int(len(ad)),
@@ -569,11 +572,13 @@ summary = {
     "unit_economics": {
         "hosting_cost_monthly_usd": 0.0,
         "inference_cost_per_1k_users_usd": 0.0,
-        "risk_model_bytes": int(os.path.getsize(risk_path)),
+        "risk_model_bytes": int(runtime_bundle_bytes),
         "photo_model_bytes": int(os.path.getsize(photo_path)),
-        "bundle_size_bytes": int(total_bundle),
+        "bundle_size_bytes": int(runtime_bundle_bytes),
         "care_cost_per_day_usd": 2.0,
-        "care_cost_per_day_myr": 10.0,
+        "care_cost_per_day_myr": 9.0,
+        "daily_cap_myr": 45.0,
+        "daily_cap_usd": 10.0,
         "myr_per_usd": MYR_PER_USD,
     },
 }
@@ -583,7 +588,7 @@ with open(summary_path, "w", encoding="utf-8") as f:
 print(f"Exported {risk_path}:    {os.path.getsize(risk_path)/1024:.1f} KB (ALL {len(tfidf_export)} TF-IDF words)")
 print(f"Exported {photo_path}:   {os.path.getsize(photo_path)/1024:.1f} KB")
 print(f"Exported {summary_path}: {os.path.getsize(summary_path)/1024:.1f} KB")
-print(f"Total ML bundle:         {total_bundle/1024:.1f} KB ({total_bundle} bytes)")
+print(f"Active runtime bundle:   {runtime_bundle_bytes/1024:.1f} KB ({runtime_bundle_bytes} bytes)")
 
 # Parity check vector on first 3 rows
 sample_row = ad.iloc[0]

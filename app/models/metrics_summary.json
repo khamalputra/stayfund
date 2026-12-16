@@ -1,4 +1,5 @@
 {
+  "project_name": "StayFund",
   "source_notebook": "https://www.kaggle.com/code/khamalputra/pawlift-studio",
   "datasets": {
     "adoption_rows": 14993,
@@ -116,9 +117,9 @@
       "budget_myr": 2250,
       "pets_supported": 50,
       "random_at_risk_reached": 14.1,
-      "pawlift_at_risk_reached": 36.0,
+      "stayfund_at_risk_reached": 36.0,
       "precision_random_pct": 28.2,
-      "precision_pawlift_pct": 72.0,
+      "precision_stayfund_pct": 72.0,
       "uplift_pct": 154.9
     },
     {
@@ -126,9 +127,9 @@
       "budget_myr": 4500,
       "pets_supported": 100,
       "random_at_risk_reached": 27.6,
-      "pawlift_at_risk_reached": 68.0,
+      "stayfund_at_risk_reached": 68.0,
       "precision_random_pct": 27.6,
-      "precision_pawlift_pct": 68.0,
+      "precision_stayfund_pct": 68.0,
       "uplift_pct": 146.2
     },
     {
@@ -136,9 +137,9 @@
       "budget_myr": 11250,
       "pets_supported": 250,
       "random_at_risk_reached": 70.0,
-      "pawlift_at_risk_reached": 165.0,
+      "stayfund_at_risk_reached": 165.0,
       "precision_random_pct": 28.0,
-      "precision_pawlift_pct": 66.0,
+      "precision_stayfund_pct": 66.0,
       "uplift_pct": 135.8
     },
     {
@@ -146,9 +147,9 @@
       "budget_myr": 22500,
       "pets_supported": 500,
       "random_at_risk_reached": 140.2,
-      "pawlift_at_risk_reached": 314.0,
+      "stayfund_at_risk_reached": 314.0,
       "precision_random_pct": 28.0,
-      "precision_pawlift_pct": 62.8,
+      "precision_stayfund_pct": 62.8,
       "uplift_pct": 123.9
     }
   ],
@@ -193,11 +194,13 @@
   "unit_economics": {
     "hosting_cost_monthly_usd": 0.0,
     "inference_cost_per_1k_users_usd": 0.0,
-    "risk_model_bytes": 11820,
-    "photo_model_bytes": 682,
-    "bundle_size_bytes": 12502,
+    "risk_model_bytes": 11821,
+    "photo_model_bytes": 683,
+    "bundle_size_bytes": 11821,
     "care_cost_per_day_usd": 2.0,
-    "care_cost_per_day_myr": 10.0,
+    "care_cost_per_day_myr": 9.0,
+    "daily_cap_myr": 45.0,
+    "daily_cap_usd": 10.0,
     "myr_per_usd": 4.5
   }
 }

@@ -11,7 +11,9 @@ let demoTotalMyr = 0;
 let demoTotalUsd = 0;
 let toastTimer = null;
 
-const DAILY_CAP_MYR = 50;
+const DAILY_CAP_MYR = 45;
+const CARE_DAY_MYR = 9;
+const CARE_DAY_USD = 2;
 const MYR_PER_USD = 4.5;
 
 const FEATURE_LABELS = {
@@ -112,9 +114,9 @@ const PRESETS = {
 };
 
 const QUEUE_STATE = [
-  { key: "oyen", name: "Oyen", petId: "42e7de7c0", photo: "samples/oyen.jpg", riskPct: 94, fundedMyr: 0, verified: true },
-  { key: "bobi", name: "Bobi", petId: "ea159d8da", photo: "samples/bobi.jpg", riskPct: 89, fundedMyr: 10, verified: true },
-  { key: "mochi", name: "Mochi", petId: "4a9793dfb", photo: "samples/mochi.jpg", riskPct: 9, fundedMyr: 0, verified: true },
+  { key: "oyen", name: "Oyen", petId: "42e7de7c0", presetKey: "stray_cat", photo: "samples/oyen.jpg", riskPct: null, fundedMyr: 0, verified: true },
+  { key: "bobi", name: "Bobi", petId: "ea159d8da", presetKey: "senior_dog", photo: "samples/bobi.jpg", riskPct: null, fundedMyr: 9, verified: true },
+  { key: "mochi", name: "Mochi", petId: "4a9793dfb", presetKey: "fluffy_kitten", photo: "samples/mochi.jpg", riskPct: null, fundedMyr: 0, verified: true },
 ];
 
 function sigmoid(x) {
@@ -197,9 +199,8 @@ function evaluateAbuseGuardrails(v) {
   }
 }
 
-function predictAdoptionRisk() {
-  if (!riskModel) return;
-  const v = getFormValues();
+function scoreFeatures(v) {
+  if (!riskModel) return { prob: 0, pct: 0, contribs: [] };
   let logit = riskModel.intercept;
   const contribs = [];
 
@@ -218,7 +219,7 @@ function predictAdoptionRisk() {
   });
 
   // Zero train-serving skew: L2 norm uses ALL 300 exported TF-IDF vocabulary words
-  const tokens = v.rawDesc.toLowerCase().match(/\b[a-z]{3,}\b/g) || [];
+  const tokens = (v.rawDesc || "").toLowerCase().match(/\b[a-z]{3,}\b/g) || [];
   if (tokens.length > 0 && riskModel.tfidf) {
     const counts = {};
     for (const t of tokens) counts[t] = (counts[t] || 0) + 1;
@@ -240,7 +241,59 @@ function predictAdoptionRisk() {
   }
 
   const prob = sigmoid(logit);
-  lastRiskPct = Math.round(prob * 100);
+  return { prob, pct: Math.round(prob * 100), contribs };
+}
+
+function presetToFeatures(p) {
+  const feeClipMax = (riskModel && riskModel.fee_clip_max) || 1000;
+  const age = Math.max(0, Math.min(240, Number(p.ageMonths) || 0));
+  const fee = Math.max(0, Math.min(feeClipMax, Number(p.fee) || 0));
+  const photoAmt = Math.max(0, Math.min(30, Number(p.photoAmt) || 0));
+  const desc = (p.description || "").trim();
+  return {
+    petName: p.petName || "Pet",
+    rawDesc: desc,
+    feeRaw: fee,
+    is_cat: Number(p.isCat),
+    log_age: Math.log1p(age),
+    is_female: Number(p.isFemale),
+    is_mixed_breed: p.isMixedBreed ? 1 : 0,
+    is_dark_color: p.isDarkColor ? 1 : 0,
+    is_multi_color: p.isMultiColor ? 1 : 0,
+    MaturitySize: Number(p.maturitySize),
+    FurLength: Number(p.furLength),
+    vaccinated_yes: p.vaccinatedYes ? 1 : 0,
+    dewormed_yes: p.dewormedYes ? 1 : 0,
+    sterilized_yes: p.sterilizedYes ? 1 : 0,
+    health_issue: p.healthIssue ? 1 : 0,
+    is_group: p.isGroup ? 1 : 0,
+    is_free: fee === 0 ? 1 : 0,
+    log_fee: Math.log1p(fee),
+    PhotoAmt: photoAmt,
+    no_photo: photoAmt === 0 ? 1 : 0,
+    has_video: p.hasVideo ? 1 : 0,
+    has_name: (p.petName || "").trim().length > 0 ? 1 : 0,
+    log_desc_len: Math.log1p(Math.min(desc.length, 3000)),
+    has_urgent_kw: /\b(urgent|rescue|stray|injured|abandon|sick|help|senior|blind)\b/i.test(desc) ? 1 : 0,
+    has_friendly_kw: /\b(friendly|playful|gentle|sweet|loving|cute|calm|healthy|trained|litter|vaccine)\b/i.test(desc) ? 1 : 0,
+  };
+}
+
+function refreshQueueScores() {
+  if (!riskModel) return;
+  QUEUE_STATE.forEach((item) => {
+    const p = PRESETS[item.presetKey];
+    if (p) {
+      item.riskPct = scoreFeatures(presetToFeatures(p)).pct;
+    }
+  });
+}
+
+function predictAdoptionRisk() {
+  if (!riskModel) return;
+  const v = getFormValues();
+  const { pct, contribs } = scoreFeatures(v);
+  lastRiskPct = pct;
 
   document.getElementById("riskPercent").textContent = `${lastRiskPct}%`;
   const meterFill = document.getElementById("meterFill");
@@ -312,12 +365,13 @@ function predictAdoptionRisk() {
 }
 
 function renderUrgentQueue() {
-  const sorted = [...QUEUE_STATE].sort((a, b) => b.riskPct - a.riskPct);
+  const sorted = [...QUEUE_STATE].sort((a, b) => (b.riskPct ?? -1) - (a.riskPct ?? -1));
   document.getElementById("urgentQueueList").innerHTML = sorted
     .map((item) => {
       const capPct = Math.min(100, Math.round((item.fundedMyr / DAILY_CAP_MYR) * 100));
       const capped = item.fundedMyr >= DAILY_CAP_MYR;
-      const riskCls = item.riskPct >= 50 ? "status-critical" : item.riskPct >= 35 ? "status-high" : "status-ok";
+      const riskVal = item.riskPct === null ? "--" : `${item.riskPct}% risk`;
+      const riskCls = (item.riskPct ?? 0) >= 50 ? "status-critical" : (item.riskPct ?? 0) >= 35 ? "status-high" : "status-ok";
       return `
         <article class="queue-card">
           <div class="queue-top">
@@ -326,7 +380,7 @@ function renderUrgentQueue() {
               <strong>${item.name}</strong>
               <small>PetID ${item.petId} · Verified</small>
             </div>
-            <span class="status-tag ${riskCls}" style="margin-left:auto;">${item.riskPct}% risk</span>
+            <span class="status-tag ${riskCls}" style="margin-left:auto;">${riskVal}</span>
           </div>
           <div>
             <div class="queue-cap-row">
@@ -336,7 +390,7 @@ function renderUrgentQueue() {
             <div class="meter-track"><div class="meter-fill ${capped ? "fill-muted" : "fill-signal"}" style="width:${capPct}%"></div></div>
           </div>
           <button type="button" class="btn btn-ink btn-sm" data-queue-sponsor="${item.key}" ${capped ? "disabled" : ""}>
-            ${capped ? "Daily cap reached" : "Sponsor 1 day (RM10 / ~$2)"}
+            ${capped ? "Daily cap reached" : `Sponsor 1 day (RM${CARE_DAY_MYR} / ~$${CARE_DAY_USD})`}
           </button>
         </article>`;
     })
@@ -346,7 +400,7 @@ function renderUrgentQueue() {
     btn.addEventListener("click", () => {
       const item = QUEUE_STATE.find((q) => q.key === btn.dataset.queueSponsor);
       if (!item) return;
-      openDonationModal({ amountUsd: 2, amountMyr: 10, context: "queue", petKey: item.key, label: item.name });
+      openDonationModal({ amountUsd: CARE_DAY_USD, amountMyr: CARE_DAY_MYR, context: "queue", petKey: item.key, label: item.name });
     });
   });
 
@@ -388,7 +442,7 @@ function updateCardModeUI() {
     badge.textContent = "Optional donor reward";
     primaryBtn.textContent = "Download Preview (PNG)";
     certBtn.hidden = false;
-    note.textContent = "Supporter Certificates are an optional reward for donors or pet owners sponsoring 1 day of shelter care (RM10 / ~$2).";
+    note.textContent = "Supporter Certificates are an optional reward for donors or pet owners sponsoring 1 day of shelter care (RM9 / ~$2 at 4.50 MYR/USD).";
   }
 }
 
@@ -574,7 +628,7 @@ function renderCard() {
     ctx.fillRect(px, py + ph - 52, pw, 52);
     ctx.fillStyle = "#FBF9F5";
     ctx.font = "500 20px 'IBM Plex Mono', monospace";
-    ctx.fillText("SUPPORTER PREVIEW · CONFIRM RM10 (~$2) FOR RECEIPT ID", px + 24, py + ph - 19);
+    ctx.fillText("SUPPORTER PREVIEW · CONFIRM RM9 (~$2) FOR RECEIPT ID", px + 24, py + ph - 19);
   }
   ctx.restore();
 
@@ -586,8 +640,13 @@ function renderCard() {
   ctx.font = "400 32px 'IBM Plex Sans', sans-serif";
   wrapText(ctx, caption, 68, 1092, W - 260, 44, 2);
 
-  // Realistic QR placeholder on bottom-right for instant PetFinder.my sharing
-  drawQrPlaceholder(ctx, W - 180, 1002, 112, activePetId, "#1C1B19", "#FBF9F5");
+  // Explicitly labeled DEMO QR placeholder for PetFinder.my sharing
+  drawQrPlaceholder(ctx, W - 180, 996, 112, activePetId, "#1C1B19", "#FBF9F5");
+  ctx.fillStyle = t.sub;
+  ctx.font = "500 14px 'IBM Plex Mono', monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("DEMO QR", W - 124, 1128);
+  ctx.textAlign = "left";
 
   ctx.strokeStyle = t.rule;
   ctx.beginPath();
@@ -599,12 +658,12 @@ function renderCard() {
   ctx.font = "500 24px 'IBM Plex Mono', monospace";
   const footerLine = mode === "supporter" && certReceiptId
     ? `VERIFIED RECEIPT ${certReceiptId} · 1 CARE DAY FUNDED`
-    : "VISIT PETFINDER.MY TO SPONSOR · RM10 (~$2) / DAY";
+    : "VISIT PETFINDER.MY TO SPONSOR · RM9 (~$2) / DAY";
   ctx.fillText(footerLine, 68, 1260);
 
   ctx.fillStyle = t.sub;
   ctx.font = "400 21px 'IBM Plex Mono', monospace";
-  ctx.fillText(`SCAN OR SEARCH PETID ${activePetId.toUpperCase()} ON PETFINDER.MY`, 68, 1296);
+  ctx.fillText(`SEARCH PETID ${activePetId.toUpperCase()} ON PETFINDER.MY`, 68, 1296);
 }
 
 function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
@@ -731,12 +790,14 @@ function updateSimulation() {
   const budget = Number(document.getElementById("budgetSelect").value);
   const row = metricsSummary.allocation_simulation.find((r) => r.budget_usd === budget);
   if (!row) return;
+  const stayCount = row.stayfund_at_risk_reached ?? row.pawlift_at_risk_reached;
+  const stayPct = row.precision_stayfund_pct ?? row.precision_pawlift_pct;
   document.getElementById("simRandomText").textContent =
     `${row.random_at_risk_reached} at-risk pets (${row.precision_random_pct}%)`;
   document.getElementById("simPawText").textContent =
-    `${row.pawlift_at_risk_reached} at-risk pets (${row.precision_pawlift_pct}% · +${row.uplift_pct}%)`;
+    `${stayCount} at-risk pets (${stayPct}% · +${row.uplift_pct}%)`;
   document.getElementById("simRandomBar").style.width = `${Math.min(100, row.precision_random_pct)}%`;
-  document.getElementById("simPawBar").style.width = `${Math.min(100, row.precision_pawlift_pct)}%`;
+  document.getElementById("simPawBar").style.width = `${Math.min(100, stayPct)}%`;
 }
 
 // ---------------------------------------------------------------------------
@@ -802,8 +863,22 @@ async function init() {
 
   document.getElementById("sendToStudioBtn").addEventListener("click", sendPetToStudio);
   document.getElementById("sponsorDayBtn").addEventListener("click", () => {
-    const petName = document.getElementById("petName").value.trim() || "Bobi";
-    openDonationModal({ amountUsd: 2, amountMyr: 10, context: "shelter", petKey: "bobi", label: petName });
+    const petName = document.getElementById("petName").value.trim() || "Pet";
+    const matched = QUEUE_STATE.find((q) => q.petId === activePetId);
+    openDonationModal({
+      amountUsd: CARE_DAY_USD,
+      amountMyr: CARE_DAY_MYR,
+      context: "shelter",
+      petKey: matched ? matched.key : null,
+      label: petName,
+    });
+  });
+
+  // Reset activePetId when the user manually types a custom pet name (prevents stale Bobi PetID)
+  document.getElementById("petName").addEventListener("input", () => {
+    const typed = document.getElementById("petName").value.trim().toLowerCase();
+    const match = Object.values(PRESETS).find((p) => p.petName.toLowerCase() === typed);
+    activePetId = match ? match.petId : "DEMO-NEW";
   });
 
   document.querySelectorAll("[data-preset]").forEach((btn) => {
@@ -867,8 +942,15 @@ async function init() {
   });
 
   document.getElementById("unlockCertBtn").addEventListener("click", () => {
-    const name = document.getElementById("cardPetName").value.trim() || "Bobi";
-    openDonationModal({ amountUsd: 2, amountMyr: 10, context: "certificate", petKey: "bobi", label: `${name} Supporter Certificate` });
+    const name = document.getElementById("cardPetName").value.trim() || "Pet";
+    const matched = QUEUE_STATE.find((q) => q.petId === activePetId);
+    openDonationModal({
+      amountUsd: CARE_DAY_USD,
+      amountMyr: CARE_DAY_MYR,
+      context: "certificate",
+      petKey: matched ? matched.key : null,
+      label: `${name} Supporter Certificate`,
+    });
   });
 
   const dialog = document.getElementById("donateModal");
@@ -905,8 +987,8 @@ async function init() {
 
   try {
     const [riskRes, sumRes] = await Promise.all([
-      fetch("./models/adoption_risk_model.json?v=2"),
-      fetch("./models/metrics_summary.json?v=2"),
+      fetch("./models/adoption_risk_model.json?v=3"),
+      fetch("./models/metrics_summary.json?v=3"),
     ]);
     if (!riskRes.ok || !sumRes.ok) {
       throw new Error(`HTTP ${riskRes.status} / ${sumRes.status} loading JSON models`);
@@ -914,6 +996,8 @@ async function init() {
     riskModel = await riskRes.json();
     metricsSummary = await sumRes.json();
 
+    refreshQueueScores();
+    renderUrgentQueue();
     predictAdoptionRisk();
     populateValidationTab();
     loadSampleImage("samples/bobi.jpg", "Bobi", "ea159d8da");
