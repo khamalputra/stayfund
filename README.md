@@ -20,5 +20,6 @@ Then open `http://localhost:8000`.
 
 ## Reproducible Links
 - **Live Web App:** https://stayfund.vercel.app/
+- **Demo Video (2:44):** https://www.youtube.com/watch?v=e1QLqtJ-UTU
 - **Public Kaggle Notebook:** https://www.kaggle.com/code/khamalputra/stayfund
 - **Deploy on Vercel:** Import repo with **Framework Preset:** `Other`, **Build Command:** *(empty)*, **Output Directory:** `app` (configured in `vercel.json`).

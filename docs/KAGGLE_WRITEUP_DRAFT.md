@@ -71,4 +71,4 @@ Using 5-Fold CV, the 12 binary metadata flags do not beat predicting the global 
 - **Public Kaggle Notebook:** https://www.kaggle.com/code/khamalputra/stayfund
 - **GitHub Repository:** https://github.com/khamalputra/stayfund
 - **Live Working Demo:** https://stayfund.vercel.app/
-- **Walkthrough Video (≤3 min):** `[INSERT YOUTUBE URL]`
+- **Walkthrough Video (≤3 min):** https://www.youtube.com/watch?v=e1QLqtJ-UTU
