@@ -1,4 +1,4 @@
-/* StayFund — Editorial Field Desk (100% Client-Side Inference & Canvas Proof) */
+/* StayFund: Editorial Field Desk (100% Client-Side Inference & Canvas Proof) */
 
 let riskModel = null;
 let metricsSummary = null;
@@ -526,11 +526,11 @@ function analyzeImagePixels(img) {
   else { verdict.className = "status-tag status-high"; verdict.textContent = "Retake advised"; }
 
   const tips = [];
-  if (mean < 85) tips.push("Underexposed — move closer to window light or diffuse daylight.");
-  if (mean > 195) tips.push("Overexposed — step out of harsh direct light or disable flash.");
-  if (std < 36) tips.push("Low contrast — use a plain backdrop that separates fur from background.");
-  if (sharp < 14) tips.push("Soft focus — steady the camera and tap to focus on the eyes.");
-  if (Math.min(img.width, img.height) < 600) tips.push("Low resolution — upload the original camera file for crisp sharing.");
+  if (mean < 85) tips.push("Underexposed: move closer to window light or diffuse daylight.");
+  if (mean > 195) tips.push("Overexposed: step out of harsh direct light or disable flash.");
+  if (std < 36) tips.push("Low contrast: use a plain backdrop that separates fur from background.");
+  if (sharp < 14) tips.push("Soft focus: steady the camera and tap to focus on the eyes.");
+  if (Math.min(img.width, img.height) < 600) tips.push("Low resolution: upload the original camera file for crisp sharing.");
   if (tips.length === 0) tips.push("Balanced lighting, contrast, and edge sharpness for fundraising cards.");
 
   document.getElementById("photoTips").innerHTML = tips
@@ -980,7 +980,7 @@ async function init() {
       certReceiptId = receipt;
       updateCardModeUI();
       renderCard();
-      showToast(`Demo receipt ${receipt} issued — RM${pendingDonation.amountMyr} (~$${pendingDonation.amountUsd}) routed to shelter care.`);
+      showToast(`Demo receipt ${receipt} issued: RM${pendingDonation.amountMyr} (~$${pendingDonation.amountUsd}) routed to shelter care.`);
     } else {
       showToast(`Demo sponsorship logged (${receipt}): RM${pendingDonation.amountMyr} (~$${pendingDonation.amountUsd}) for ${pendingDonation.label}.`);
     }
