@@ -1,6 +1,6 @@
 {
   "project_name": "StayFund",
-  "source_notebook": "https://www.kaggle.com/code/khamalputra/pawlift-studio",
+  "source_notebook": "https://www.kaggle.com/code/khamalputra/stayfund",
   "datasets": {
     "adoption_rows": 14993,
     "unique_rescuers": 5595,

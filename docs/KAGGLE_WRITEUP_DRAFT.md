@@ -10,7 +10,7 @@ Small animal shelters and independent rescuers rarely struggle because people do
 2. **Donors & Pet Owners (Funding Engine):** Browse the **Urgent Care Queue** (verified `PetID` listings sorted by risk, capped at **RM45 / ~$10 per pet per day**) to sponsor meals (**RM9 / ~$2 = 1 day of care** at `4.50 MYR/USD`), or earn an optional **Supporter Certificate** with a demo receipt ID.
 
 ## 2. Data, Validation & Error Analysis
-We trained on two official PetFinder.my datasets and kept our [public Kaggle Notebook](https://www.kaggle.com/code/khamalputra/pawlift-studio) as the single source of truth exporting all three JSON files (`adoption_risk_model.json`, `photo_appeal_model.json`, `metrics_summary.json`) read directly by the web app.
+We trained on two official PetFinder.my datasets and kept our [public Kaggle Notebook](https://www.kaggle.com/code/khamalputra/stayfund) as the single source of truth exporting all three JSON files (`adoption_risk_model.json`, `photo_appeal_model.json`, `metrics_summary.json`) read directly by the web app.
 
 ### Model A — Adoption Risk (`14,993` listings, `28.0%` >100-day base rate)
 We excluded `RescuerID`, `PetID`, and raw names from model features, and stripped Malaysian city/address tokens (`klang`, `selangor`) and contact channels (`whatsapp`, `email`) from TF-IDF. To eliminate **train-serving skew**, we exported **all 300 TF-IDF vocabulary words** used in CV (`11.5 KB` JSON) and clipped `Fee` at `MYR 1,000` identically in Python and JavaScript.
@@ -68,7 +68,7 @@ Using 5-Fold CV, the 12 binary metadata flags do not beat predicting the global 
 ## 5. Limitations & Links
 - **Simulated Payments:** No real money is collected in this hackathon demo.
 - **Language Scope:** TF-IDF keywords are primarily English; Bahasa Melayu / Chinese tokenization is a logical next step for Malaysia.
-- **Public Kaggle Notebook:** https://www.kaggle.com/code/khamalputra/pawlift-studio
+- **Public Kaggle Notebook:** https://www.kaggle.com/code/khamalputra/stayfund
 - **GitHub Repository:** https://github.com/khamalputra/stayfund
-- **Live Working Demo:** `[INSERT VERCEL URL]`
+- **Live Working Demo:** https://stayfund.vercel.app/
 - **Walkthrough Video (≤3 min):** `[INSERT YOUTUBE URL]`

@@ -35,7 +35,7 @@ def code(text):
 
 cells = [
     md("""# StayFund: Zero-Cost Adoption Risk Router & Client-Side Card Studio
-**PetFinder.my - AI Fur Good (Kaggle Hackathon)** *(Kaggle URL slug `pawlift-studio` retained from initial draft).*
+**PetFinder.my - AI Fur Good (Kaggle Hackathon)**
 
 This notebook is the **single source of truth** for the **StayFund** web app. It trains, rigorously validates, audits, and exports the active runtime model (`adoption_risk_model.json`), the negative-result metadata model (`photo_appeal_model.json`), and `metrics_summary.json`.
 
@@ -552,7 +552,7 @@ runtime_bundle_bytes = os.path.getsize(risk_path)
 
 summary = {
     "project_name": "StayFund",
-    "source_notebook": "https://www.kaggle.com/code/khamalputra/pawlift-studio",
+    "source_notebook": "https://www.kaggle.com/code/khamalputra/stayfund",
     "datasets": {
         "adoption_rows": int(len(ad)),
         "unique_rescuers": int(ad["RescuerID"].nunique()),
