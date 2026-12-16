@@ -1,0 +1,75 @@
+{
+  "datasets": {
+    "adoption_rows": 14993,
+    "adoption_slow_rate_pct": 28.0,
+    "pawpularity_rows": 9912,
+    "pawpularity_mean": 38.04
+  },
+  "model_a_adoption_risk": {
+    "baseline_tabular_lr": {
+      "roc_auc": 0.6993,
+      "pr_auc": 0.4628,
+      "brier": 0.182
+    },
+    "deployed_tabular_nlp_lr": {
+      "roc_auc": 0.7259,
+      "pr_auc": 0.4953,
+      "brier": 0.1758
+    },
+    "lightgbm_benchmark": {
+      "roc_auc": 0.7551,
+      "pr_auc": 0.5373,
+      "brier": 0.168
+    }
+  },
+  "model_b_photo_appeal": {
+    "mean_baseline_rmse": 20.591,
+    "deployed_ridge_rmse": 20.5945,
+    "lightgbm_benchmark_rmse": 20.623
+  },
+  "allocation_simulation": [
+    {
+      "budget_usd": 500,
+      "pets_supported": 50,
+      "random_at_risk_reached": 14.1,
+      "pawlift_at_risk_reached": 37.0,
+      "uplift_pct": 161.9,
+      "precision_random_pct": 28.2,
+      "precision_pawlift_pct": 74.0
+    },
+    {
+      "budget_usd": 1000,
+      "pets_supported": 100,
+      "random_at_risk_reached": 27.6,
+      "pawlift_at_risk_reached": 70.0,
+      "uplift_pct": 153.5,
+      "precision_random_pct": 27.6,
+      "precision_pawlift_pct": 70.0
+    },
+    {
+      "budget_usd": 2500,
+      "pets_supported": 250,
+      "random_at_risk_reached": 70.0,
+      "pawlift_at_risk_reached": 164.0,
+      "uplift_pct": 134.4,
+      "precision_random_pct": 28.0,
+      "precision_pawlift_pct": 65.6
+    },
+    {
+      "budget_usd": 5000,
+      "pets_supported": 500,
+      "random_at_risk_reached": 140.2,
+      "pawlift_at_risk_reached": 331.0,
+      "uplift_pct": 136.1,
+      "precision_random_pct": 28.0,
+      "precision_pawlift_pct": 66.2
+    }
+  ],
+  "unit_economics": {
+    "hosting_cost_monthly_usd": 0.0,
+    "inference_cost_per_1k_users_usd": 0.0,
+    "bundle_size_bytes": 7688,
+    "care_cost_per_day_usd": 2.0,
+    "micro_donation_usd": 2.0
+  }
+}

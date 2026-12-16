@@ -1,0 +1,21 @@
+# Large competition archives & extracted raw datasets (never commit!)
+*.zip
+data/
+exported_models/
+
+# Video scratch files
+assets/video_tmp/
+assets/*.wav
+
+# Python / Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

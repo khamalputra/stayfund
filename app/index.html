@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="PawLift Studio — a zero-cost, browser-based adoption risk router and portrait card maker trained on PetFinder.my listings." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231c1b19'/%3E%3Ctext x='50%25' y='56%25' font-family='Georgia,serif' font-size='18' fill='%23f6f3ec' text-anchor='middle' dominant-baseline='middle'%3EP%3C/text%3E%3C/svg%3E" />
+  <title>PawLift — Adoption Urgency Desk &amp; Card Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="container masthead-top">
+      <div class="brand-lockup">
+        <span class="brand-wordmark">PawLift</span>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <span class="brand-context">PetFinder.my · AI Fur Good</span>
+      </div>
+
+      <div class="runtime-spec" title="All ML scoring and image rendering execute locally inside your browser">
+        <span class="spec-dot" aria-hidden="true"></span>
+        <span>Client-side · $0.00 / 1k users · <strong id="bundleSizeLabel">7.5 KB</strong></span>
+      </div>
+    </div>
+
+    <div class="container tab-bar" role="tablist" aria-label="Workspace sections">
+      <button type="button" class="tab-btn" id="tab-btn-shelter" data-tab="shelter" role="tab" aria-selected="true" tabindex="0">
+        <span class="tab-num">01</span> Shelter Intake
+      </button>
+      <button type="button" class="tab-btn" id="tab-btn-studio" data-tab="studio" role="tab" aria-selected="false" tabindex="-1">
+        <span class="tab-num">02</span> Card Studio
+      </button>
+      <button type="button" class="tab-btn" id="tab-btn-impact" data-tab="impact" role="tab" aria-selected="false" tabindex="-1">
+        <span class="tab-num">03</span> Validation &amp; Cost
+      </button>
+    </div>
+  </header>
+
+  <main class="container workspace">
+    <!-- ==================== 01: SHELTER INTAKE ==================== -->
+    <section id="tab-shelter" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-shelter">
+      <div class="section-intro">
+        <div>
+          <p class="section-kicker">01 / Adoption Urgency Router</p>
+          <h2>Prioritize shelter funds for pets likely to wait past 100 days.</h2>
+        </div>
+        <p class="section-lede">
+          Scored locally against 14,993 historical PetFinder.my listings using a calibrated tabular and keyword model. Adjust any field below to see live risk drivers.
+        </p>
+      </div>
+
+      <div class="preset-strip" aria-label="Sample PetFinder records">
+        <span class="mono-label">Load real sample:</span>
+        <button type="button" class="preset-card" data-preset="senior_dog">
+          <img src="samples/bobi.jpg" alt="Senior mixed-breed dog" width="40" height="40" />
+          <span>
+            <strong>Bobi</strong>
+            <small>Senior dog · High risk</small>
+          </span>
+        </button>
+        <button type="button" class="preset-card" data-preset="fluffy_kitten">
+          <img src="samples/mochi.jpg" alt="Young fluffy kitten" width="40" height="40" />
+          <span>
+            <strong>Mochi</strong>
+            <small>Kitten · Low risk</small>
+          </span>
+        </button>
+        <button type="button" class="preset-card" data-preset="stray_cat">
+          <img src="samples/oyen.jpg" alt="Adult rescued cat" width="40" height="40" />
+          <span>
+            <strong>Oyen</strong>
+            <small>Adult cat · Urgent</small>
+          </span>
+        </button>
+      </div>
+
+      <div class="split-sheet">
+        <!-- Left column: Intake form -->
+        <div class="sheet-col sheet-form">
+          <div class="col-heading">
+            <h3>Listing Record</h3>
+            <span class="mono-label">Inputs stay in browser</span>
+          </div>
+
+          <form id="petForm" class="intake-grid" novalidate>
+            <label class="field">
+              <span>Name</span>
+              <input type="text" id="petName" value="Bobi" placeholder="Pet name" />
+            </label>
+            <label class="field">
+              <span>Species</span>
+              <select id="isCat">
+                <option value="0" selected>Dog</option>
+                <option value="1">Cat</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Age (months)</span>
+              <input type="number" id="ageMonths" inputmode="numeric" min="0" max="240" value="84" />
+            </label>
+            <label class="field">
+              <span>Gender</span>
+              <select id="isFemale">
+                <option value="0" selected>Male</option>
+                <option value="1">Female</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Maturity Size</span>
+              <select id="maturitySize">
+                <option value="1">Small</option>
+                <option value="2">Medium</option>
+                <option value="3" selected>Large</option>
+                <option value="4">Extra Large</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Fur Length</span>
+              <select id="furLength">
+                <option value="1" selected>Short</option>
+                <option value="2">Medium</option>
+                <option value="3">Long</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Adoption Fee (MYR)</span>
+              <input type="number" id="fee" inputmode="numeric" min="0" max="2000" value="100" />
+            </label>
+            <label class="field">
+              <span>Photos Attached</span>
+              <input type="number" id="photoAmt" inputmode="numeric" min="0" max="30" value="1" />
+            </label>
+
+            <fieldset class="check-fieldset full-span">
+              <legend class="mono-label">Attributes</legend>
+              <div class="check-grid">
+                <label class="check-item"><input type="checkbox" id="isMixedBreed" checked /><span>Mixed breed</span></label>
+                <label class="check-item"><input type="checkbox" id="isDarkColor" checked /><span>Dark coat</span></label>
+                <label class="check-item"><input type="checkbox" id="isMultiColor" /><span>Multi-color</span></label>
+                <label class="check-item"><input type="checkbox" id="vaccinatedYes" /><span>Vaccinated</span></label>
+                <label class="check-item"><input type="checkbox" id="dewormedYes" /><span>Dewormed</span></label>
+                <label class="check-item"><input type="checkbox" id="sterilizedYes" /><span>Sterilized</span></label>
+                <label class="check-item"><input type="checkbox" id="healthIssue" /><span>Health issue</span></label>
+                <label class="check-item"><input type="checkbox" id="isGroup" /><span>Group listing</span></label>
+                <label class="check-item"><input type="checkbox" id="hasVideo" /><span>Has video</span></label>
+              </div>
+            </fieldset>
+
+            <label class="field full-span">
+              <span>Listing Description</span>
+              <textarea id="description" rows="4" placeholder="Describe temperament, rescue context, and care needs...">Urgent rescue! Senior stray dog found injured near market. Looking for a patient home.</textarea>
+            </label>
+          </form>
+        </div>
+
+        <!-- Right column: Assessment readout -->
+        <div class="sheet-col sheet-report">
+          <div class="report-block">
+            <div class="col-heading">
+              <h3>Urgency Assessment</h3>
+              <span id="urgencyBadge" class="status-tag status-critical" aria-live="polite">Critical</span>
+            </div>
+
+            <div class="score-readout" aria-live="polite" aria-atomic="true">
+              <span id="riskPercent" class="display-metric">--%</span>
+              <div class="score-meta">
+                <span class="score-caption">Chance of waiting &gt;100 days</span>
+                <span id="riskSummary" class="muted-text">Dataset base rate: 28.0%</span>
+              </div>
+            </div>
+
+            <div class="meter-track" aria-hidden="true">
+              <div id="meterFill" class="meter-fill"></div>
+              <span class="meter-tick" title="28% dataset base rate" style="left: 28%;"></span>
+            </div>
+            <div class="meter-scale mono-label">
+              <span class="scale-start">0%</span>
+              <span class="scale-base" style="left: 28%;">Base 28%</span>
+              <span class="scale-end">100%</span>
+            </div>
+          </div>
+
+          <div class="report-block">
+            <div class="col-heading">
+              <h4>Key Drivers</h4>
+              <span class="mono-label">log-odds vs avg</span>
+            </div>
+            <div id="factorBars" class="driver-list"></div>
+          </div>
+
+          <div class="report-block">
+            <div class="col-heading">
+              <h4>Recommended Listing Fixes</h4>
+              <span class="mono-label">controllable only</span>
+            </div>
+            <ul id="fixList" class="plain-list"></ul>
+          </div>
+
+          <div class="donor-band">
+            <div class="donor-top">
+              <span class="mono-label light">Sponsor-a-Day Router</span>
+              <span class="mono-label light">$2 USD / day</span>
+            </div>
+            <h3 id="sponsorTitle">Sponsor Bobi’s care</h3>
+            <p id="sponsorCopy">High-risk listings are surfaced first so micro-donations cover meals and shelter costs while visibility improves.</p>
+            <div class="donor-actions">
+              <button type="button" id="sponsorDayBtn" class="btn btn-paper">Sponsor 1 day ($2)</button>
+              <button type="button" id="sponsorWeekBtn" class="btn btn-signal">Sponsor 5 days ($10)</button>
+              <button type="button" id="sendToStudioBtn" class="btn btn-link-light">
+                Open in Card Studio
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 02: CARD STUDIO ==================== -->
+    <section id="tab-studio" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-studio" hidden="until-found">
+      <div class="section-intro">
+        <div>
+          <p class="section-kicker">02 / Portrait Card Studio</p>
+          <h2>Generate shareable adoption cards with zero server cost.</h2>
+        </div>
+        <p class="section-lede">
+          Photos are analyzed locally for exposure, contrast, and sharpness on HTML5 Canvas, then exported as 1080×1350 print-sharp PNGs. Nothing is uploaded.
+        </p>
+      </div>
+
+      <div class="split-sheet">
+        <div class="sheet-col sheet-form">
+          <div class="report-block">
+            <div class="col-heading">
+              <h3>Source Photo &amp; Copy</h3>
+              <span class="mono-label">1080×1350 output</span>
+            </div>
+
+            <label id="dropZone" for="photoInput" class="upload-well" tabindex="0">
+              <input type="file" id="photoInput" accept="image/*" class="sr-only" />
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M12 16V4m0 0-4 4m4-4 4 4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/>
+              </svg>
+              <div>
+                <strong>Choose a photo</strong> or drop it here
+                <span class="muted-text block">JPG, PNG, WebP · processed locally</span>
+              </div>
+            </label>
+
+            <div class="sample-thumbs">
+              <span class="mono-label">Or use sample:</span>
+              <button type="button" class="thumb-btn" data-sample="samples/bobi.jpg" data-name="Bobi">Bobi</button>
+              <button type="button" class="thumb-btn" data-sample="samples/mochi.jpg" data-name="Mochi">Mochi</button>
+              <button type="button" class="thumb-btn" data-sample="samples/oyen.jpg" data-name="Oyen">Oyen</button>
+            </div>
+
+            <div class="intake-grid mt-20">
+              <label class="field">
+                <span>Pet Name</span>
+                <input type="text" id="cardPetName" value="Bobi" />
+              </label>
+              <label class="field">
+                <span>Edition Style</span>
+                <select id="cardTheme">
+                  <option value="forest" selected>Deep Pine</option>
+                  <option value="rust">Warm Rust</option>
+                  <option value="paper">Archive Paper</option>
+                </select>
+              </label>
+              <label class="field full-span">
+                <span>Card Purpose</span>
+                <select id="cardMode">
+                  <option value="adoption" selected>Urgent Adoption Listing</option>
+                  <option value="supporter">Pet Owner Supporter Certificate</option>
+                </select>
+              </label>
+              <label class="field full-span">
+                <span>Caption</span>
+                <input type="text" id="cardCaption" value="Waiting for a patient home. Sponsor one day of care today." />
+              </label>
+            </div>
+          </div>
+
+          <div class="report-block">
+            <div class="col-heading">
+              <h3>Pixel Quality Check</h3>
+              <span id="photoVerdict" class="status-tag status-ok" aria-live="polite">Checking</span>
+            </div>
+
+            <div class="quality-line">
+              <span id="photoScore" class="display-metric-sm">--</span>
+              <span class="mono-label">/ 100 readiness</span>
+            </div>
+
+            <dl class="spec-grid">
+              <div><dt>Brightness</dt><dd id="mBright">--</dd></div>
+              <div><dt>Contrast</dt><dd id="mContrast">--</dd></div>
+              <div><dt>Sharpness</dt><dd id="mSharp">--</dd></div>
+              <div><dt>Resolution</dt><dd id="mRes">--</dd></div>
+            </dl>
+
+            <ul id="photoTips" class="plain-list mt-16"></ul>
+          </div>
+        </div>
+
+        <div class="sheet-col sheet-preview">
+          <div class="col-heading">
+            <h3>Live Proof</h3>
+            <span id="hdBadge" class="status-tag status-warn" aria-live="polite">Watermarked proof</span>
+          </div>
+          <div class="proof-frame">
+            <canvas id="cardCanvas" width="1080" height="1350" aria-label="Generated pet fundraising card preview"></canvas>
+          </div>
+          <div class="export-bar">
+            <button type="button" id="downloadFreeBtn" class="btn btn-outline">Download Proof (PNG)</button>
+            <button type="button" id="unlockHdBtn" class="btn btn-ink">Unlock HD ($2 demo)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 03: VALIDATION & COST ==================== -->
+    <section id="tab-impact" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-impact" hidden="until-found">
+      <div class="section-intro">
+        <div>
+          <p class="section-kicker">03 / Validation &amp; Unit Economics</p>
+          <h2>Honest 5-fold benchmarks and near-zero serving cost.</h2>
+        </div>
+        <p class="section-lede">
+          Every figure below is computed out-of-fold in <code>notebook/train_and_export.py</code>. No proprietary APIs, no GPU servers, no unverified claims.
+        </p>
+      </div>
+
+      <dl class="kpi-strip">
+        <div>
+          <dt>Monthly Hosting</dt>
+          <dd>$0</dd>
+          <span class="muted-text">Static CDN hosting</span>
+        </div>
+        <div>
+          <dt>Inference / 1,000 Users</dt>
+          <dd>$0.00</dd>
+          <span class="muted-text">Runs inside client browser</span>
+        </div>
+        <div>
+          <dt>Model A ROC-AUC</dt>
+          <dd id="kpiAuc">0.7259</dd>
+          <span class="muted-text">6.8 KB cleaned JSON</span>
+        </div>
+        <div>
+          <dt>Routing Uplift ($1k)</dt>
+          <dd id="kpiUplift" class="text-signal">+153.5%</dd>
+          <span class="muted-text">vs. random allocation</span>
+        </div>
+      </dl>
+
+      <div class="sim-section">
+        <div class="col-heading">
+          <div>
+            <h3>Fundraising Allocation Simulation</h3>
+            <p class="muted-text">Out-of-fold simulation across 14,993 PetFinder.my pets ($10 = 5 days of basic care).</p>
+          </div>
+          <label class="inline-select">
+            <span class="mono-label">Budget</span>
+            <select id="budgetSelect">
+              <option value="500">$500 (50 pets)</option>
+              <option value="1000" selected>$1,000 (100 pets)</option>
+              <option value="2500">$2,500 (250 pets)</option>
+              <option value="5000">$5,000 (500 pets)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="sim-bars" aria-live="polite">
+          <div class="sim-row">
+            <div class="sim-labels">
+              <span>Random donation allocation</span>
+              <span id="simRandomText" class="mono-val">27.6 at-risk pets (27.6%)</span>
+            </div>
+            <div class="meter-track"><div id="simRandomBar" class="meter-fill fill-muted" style="width: 28%"></div></div>
+          </div>
+          <div class="sim-row">
+            <div class="sim-labels">
+              <strong>PawLift urgency router (top-K risk)</strong>
+              <strong id="simPawText" class="mono-val text-signal">70.0 at-risk pets (70.0%)</strong>
+            </div>
+            <div class="meter-track"><div id="simPawBar" class="meter-fill fill-signal" style="width: 70%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="split-tables">
+        <div>
+          <h3 class="table-title">Model A — Adoption Risk (5-Fold Stratified CV)</h3>
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th scope="col">Model</th>
+                <th scope="col">ROC-AUC</th>
+                <th scope="col">PR-AUC</th>
+                <th scope="col">Brier</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Baseline tabular LogReg</td><td>0.6993</td><td>0.4628</td><td>0.1820</td></tr>
+              <tr class="row-selected"><td><strong>Tabular + cleaned TF-IDF (JSON)</strong></td><td><strong>0.7259</strong></td><td><strong>0.4953</strong></td><td><strong>0.1758</strong></td></tr>
+              <tr><td>LightGBM benchmark (tabular)</td><td>0.7551</td><td>0.5373</td><td>0.1680</td></tr>
+            </tbody>
+          </table>
+          <p class="table-note">
+            City names (<code>klang</code>, <code>selangor</code>) and contact tokens (<code>whatsapp</code>, <code>email</code>) were removed from TF-IDF to prevent location leakage. <code>RescuerID</code> is excluded. Sterilization correlates with older age, so it is flagged as a proxy rather than an actionable fix.
+          </p>
+        </div>
+
+        <div>
+          <h3 class="table-title">Model B — Photo Metadata (Negative Result)</h3>
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th scope="col">Model (9,912 photos)</th>
+                <th scope="col">5-Fold RMSE</th>
+                <th scope="col">Interpretation</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Mean baseline</td><td>20.5910</td><td>Always 38.04</td></tr>
+              <tr class="row-selected"><td>Ridge (12 binary flags)</td><td>20.5945</td><td>Near-zero signal</td></tr>
+              <tr><td>LightGBM benchmark</td><td>20.6230</td><td>Weak metadata</td></tr>
+            </tbody>
+          </table>
+          <p class="table-note">
+            Because the 12 binary metadata flags do not meaningfully outperform the mean baseline, Card Studio reports this openly and runs direct client-side pixel diagnostics (exposure, RMS contrast, Laplacian sharpness, resolution) instead.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="donateModal" class="modal-dialog" aria-labelledby="modalTitle" closedby="any">
+    <div class="modal-sheet">
+      <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Close modal">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <p class="section-kicker">Simulated micro-donation</p>
+      <h3 id="modalTitle">Unlock Clean HD Card</h3>
+      <p id="modalDesc" class="muted-text">
+        In production, this hands off to PetFinder.my’s official payment gateway. No real payment is collected in this hackathon demo.
+      </p>
+      <dl class="receipt-list">
+        <div><dt>Demo amount</dt><dd id="modalAmount">$2.00 USD</dd></div>
+        <div><dt>Estimated shelter impact</dt><dd id="modalImpact">1 day of food &amp; care</dd></div>
+        <div><dt>Server / GPU fee</dt><dd>$0.00</dd></div>
+      </dl>
+      <button type="button" id="confirmDemoBtn" class="btn btn-ink full-btn">Confirm demo donation</button>
+    </div>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <span>PawLift · Built for PetFinder.my — AI Fur Good</span>
+      <span class="mono-label">No API keys · No server GPU · Static web build</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

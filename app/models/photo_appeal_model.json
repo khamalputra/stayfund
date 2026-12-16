@@ -1,0 +1,39 @@
+{
+  "model_name": "PawLift Photo Appeal (12-Attribute Ridge Regression)",
+  "target": "Pawpularity score (0-100)",
+  "intercept": 37.3799,
+  "features": [
+    "Subject Focus",
+    "Eyes",
+    "Face",
+    "Near",
+    "Action",
+    "Accessory",
+    "Group",
+    "Collage",
+    "Human",
+    "Occlusion",
+    "Info",
+    "Blur"
+  ],
+  "weights": [
+    -1.1062,
+    -2.4332,
+    2.4011,
+    0.4627,
+    -0.2936,
+    1.2006,
+    1.2128,
+    0.3866,
+    0.3613,
+    -0.065,
+    -0.7042,
+    -3.69
+  ],
+  "mean_score": 38.04,
+  "metrics_5fold_cv": {
+    "mean_baseline_rmse": 20.591,
+    "deployed_ridge_rmse": 20.5945,
+    "lightgbm_benchmark_rmse": 20.623
+  }
+}
