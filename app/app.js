@@ -1,4 +1,4 @@
-/* PawLift — Editorial Field Desk (100% Client-Side Inference & Canvas Proof) */
+/* StayFund — Editorial Field Desk (100% Client-Side Inference & Canvas Proof) */
 
 let riskModel = null;
 let metricsSummary = null;
@@ -135,7 +135,7 @@ function showToast(msg) {
 }
 
 function makeReceiptId() {
-  return "PL-DEMO-" + Math.random().toString(16).slice(2, 6).toUpperCase();
+  return "SF-DEMO-" + Math.random().toString(16).slice(2, 6).toUpperCase();
 }
 
 function getFormValues() {
@@ -862,7 +862,7 @@ async function init() {
 
   document.getElementById("downloadPrimaryBtn").addEventListener("click", () => {
     const mode = document.getElementById("cardMode").value;
-    downloadCanvas(mode === "adoption" ? "pawlift-shelter-poster-HD.png" : "pawlift-supporter-certificate.png");
+    downloadCanvas(mode === "adoption" ? "stayfund-shelter-poster-HD.png" : "stayfund-supporter-certificate.png");
     showToast(mode === "adoption" ? "Free HD Shelter Poster downloaded (no watermark)." : "Certificate PNG downloaded.");
   });
 

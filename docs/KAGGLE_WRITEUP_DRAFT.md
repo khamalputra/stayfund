@@ -1,11 +1,11 @@
-# PawLift: Zero-Cost Adoption Risk Router, Free Shelter Posters & Donor Sponsorship Queue
+# StayFund: Zero-Cost Adoption Risk Router, Free Shelter Posters & Donor Sponsorship Queue
 
 > **Kaggle Writeup for PetFinder.my - AI Fur Good** *(under 1,500 words).*
 
 ## 1. Problem & User Roles
 Small animal shelters and independent rescuers rarely struggle because people do not care. They struggle because generic **"Donate Now"** buttons fail to create urgency around pets stuck past 100 days, and paid cloud AI services cost more than grassroots rescues can afford.
 
-**PawLift** runs **100% client-side** at **$0/month hosting and $0.00 inference cost per 1,000 active users**, with clear separation between the two sides of fundraising:
+**StayFund** runs **100% client-side** at **$0/month hosting and $0.00 inference cost per 1,000 active users**, with clear separation between the two sides of fundraising:
 1. **Shelters & Rescuers (100% Free, No Watermarks):** Use **01 Shelter Intake** to estimate >100-day wait risk, review plain-language drivers and controllable listing fixes, and export **free clean HD adoption posters** (`1080×1350` PNG) with a PetFinder.my link and QR placeholder.
 2. **Donors & Pet Owners (Funding Engine):** Browse the **Urgent Care Queue** (verified `PetID` listings sorted by risk, capped at **RM50 / ~$10 per pet per day**) to sponsor meals (**RM10 / ~$2 = 1 day of care**), or earn an optional **Supporter Certificate** with a demo receipt ID.
 
@@ -44,7 +44,7 @@ Using 5-Fold CV, the 12 binary metadata flags do not beat predicting the global 
 
 ## 3. Fundraising Impact & Net Unit Economics (per 1,000 Active Users)
 ### Allocation Uplift (`StratifiedGroupKFold` OOF, `RM45 / $10 = 5 care days`)
-| Budget | Random At-Risk Helped | PawLift Router | Uplift |
+| Budget | Random At-Risk Helped | StayFund Router | Uplift |
 | :--- | :---: | :---: | :---: |
 | \$500 (RM2,250 · 50 pets) | 14.1 (28.2%) | **36.0 (72.0%)** | **+154.9%** |
 | \$1,000 (RM4,500 · 100 pets) | 27.6 (27.6%) | **68.0 (68.0%)** | **+146.2%** |
@@ -63,7 +63,7 @@ Using 5-Fold CV, the 12 binary metadata flags do not beat predicting the global 
 1. **Daily Sponsorship Cap (RM50 / ~$10 per pet):** Limits concentration if a single listing is gamed.
 2. **Verified `PetID` Payout Gate:** Donor funds route only to verified PetFinder.my shelter listings, never arbitrary user forms.
 3. **Anti-Gaming Anomaly Flag:** Detects keyword stuffing (≥4 urgency terms) and missing-photo listings in the UI, holding them for review before automated donor queue placement.
-4. **Server-Side Receipt Verification:** The demo simulates payments locally with `PL-DEMO-XXXX` receipt IDs; production certificates are issued by a signed payment gateway webhook (FPX / Stripe), never a client-side toggle.
+4. **Server-Side Receipt Verification:** The demo simulates payments locally with `SF-DEMO-XXXX` receipt IDs; production certificates are issued by a signed payment gateway webhook (FPX / Stripe), never a client-side toggle.
 
 ## 5. Limitations & Links
 - **Simulated Payments:** No real money is collected in this hackathon demo.

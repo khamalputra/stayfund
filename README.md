@@ -1,4 +1,4 @@
-# PawLift
+# StayFund
 
 A zero-cost, browser-based adoption urgency router, free shelter poster maker, and donor sponsorship queue built for the **PetFinder.my - AI Fur Good** Kaggle hackathon.
 
@@ -9,7 +9,7 @@ Everything runs client-side with static hosting (`$0/month` hosting, `$0.00` inf
 - **02 Card Studio & Donor Queue:**
   - *Shelter Adoption Poster:* Always **100% free HD (`1080×1350`)**, zero watermark, realistic PetFinder.my footer + QR placeholder.
   - *Urgent Care Queue (Donor View):* Verified `PetID` listings sorted by risk with a **RM50 (~$10)/pet daily cap** and live demo sponsorship totals.
-  - *Optional Supporter Certificate:* **RM10 (~$2)** simulated micro-donation issues a demo receipt ID (`PL-DEMO-XXXX`).
+  - *Optional Supporter Certificate:* **RM10 (~$2)** simulated micro-donation issues a demo receipt ID (`SF-DEMO-XXXX`).
 - **03 Validation & Economics:** Loaded **100% dynamically** from `app/models/metrics_summary.json` (exported directly by `notebook/pawlift_studio.ipynb`), displaying rescuer-grouped CV, subgroup error analysis, Model B's honest negative result, net revenue per 1,000 active users (after FPX / Stripe fees), and abuse safeguards.
 
 ## Run Locally
