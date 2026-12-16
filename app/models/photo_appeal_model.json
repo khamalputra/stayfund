@@ -1,5 +1,5 @@
 {
-  "model_name": "PawLift Photo Appeal (12-Attribute Ridge Regression)",
+  "model_name": "PawLift Photo Appeal (12-Attribute Ridge)",
   "target": "Pawpularity score (0-100)",
   "intercept": 37.3799,
   "features": [

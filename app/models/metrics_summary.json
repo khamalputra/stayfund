@@ -1,26 +1,109 @@
 {
+  "source_notebook": "https://www.kaggle.com/code/khamalputra/pawlift-studio",
   "datasets": {
     "adoption_rows": 14993,
+    "unique_rescuers": 5595,
     "adoption_slow_rate_pct": 28.0,
     "pawpularity_rows": 9912,
     "pawpularity_mean": 38.04
   },
-  "model_a_adoption_risk": {
-    "baseline_tabular_lr": {
-      "roc_auc": 0.6993,
-      "pr_auc": 0.4628,
-      "brier": 0.182
+  "cv_results": {
+    "stratified_kfold": {
+      "baseline_tabular_lr": {
+        "roc_auc": 0.6993,
+        "pr_auc": 0.4628,
+        "brier": 0.182
+      },
+      "deployed_tabular_nlp_lr": {
+        "roc_auc": 0.7259,
+        "pr_auc": 0.4953,
+        "brier": 0.1758
+      },
+      "lightgbm_benchmark": {
+        "roc_auc": 0.7547,
+        "pr_auc": 0.5355,
+        "brier": 0.1681
+      }
     },
-    "deployed_tabular_nlp_lr": {
-      "roc_auc": 0.7259,
-      "pr_auc": 0.4953,
-      "brier": 0.1758
-    },
-    "lightgbm_benchmark": {
-      "roc_auc": 0.7551,
-      "pr_auc": 0.5373,
-      "brier": 0.168
+    "stratified_group_kfold": {
+      "baseline_tabular_lr": {
+        "roc_auc": 0.6959,
+        "pr_auc": 0.4591,
+        "brier": 0.1826
+      },
+      "deployed_tabular_nlp_lr": {
+        "roc_auc": 0.708,
+        "pr_auc": 0.4738,
+        "brier": 0.1801
+      },
+      "lightgbm_benchmark": {
+        "roc_auc": 0.7306,
+        "pr_auc": 0.4887,
+        "brier": 0.1755
+      }
     }
+  },
+  "subgroup_error_analysis": [
+    {
+      "subgroup": "Species: Dogs",
+      "count": 8132,
+      "base_rate_pct": 29.7,
+      "mean_pred_pct": 30.2,
+      "roc_auc": 0.7145,
+      "brier": 0.1846
+    },
+    {
+      "subgroup": "Species: Cats",
+      "count": 6861,
+      "base_rate_pct": 26.0,
+      "mean_pred_pct": 26.1,
+      "roc_auc": 0.6958,
+      "brier": 0.1747
+    },
+    {
+      "subgroup": "Age: Young (<=12m)",
+      "count": 12211,
+      "base_rate_pct": 25.3,
+      "mean_pred_pct": 24.9,
+      "roc_auc": 0.704,
+      "brier": 0.1697
+    },
+    {
+      "subgroup": "Age: Adult (13-59m)",
+      "count": 2191,
+      "base_rate_pct": 42.2,
+      "mean_pred_pct": 42.6,
+      "roc_auc": 0.6618,
+      "brier": 0.2271
+    },
+    {
+      "subgroup": "Age: Senior (>=60m)",
+      "count": 591,
+      "base_rate_pct": 31.0,
+      "mean_pred_pct": 46.1,
+      "roc_auc": 0.6859,
+      "brier": 0.219
+    },
+    {
+      "subgroup": "Photos: 0 (Missing)",
+      "count": 341,
+      "base_rate_pct": 62.5,
+      "mean_pred_pct": 62.6,
+      "roc_auc": 0.592,
+      "brier": 0.2352
+    },
+    {
+      "subgroup": "Photos: 3+ (Rich)",
+      "count": 9059,
+      "base_rate_pct": 24.5,
+      "mean_pred_pct": 25.3,
+      "roc_auc": 0.7134,
+      "brier": 0.1661
+    }
+  ],
+  "error_counts": {
+    "high_conf_fp_count": 193,
+    "high_conf_fn_count": 370
   },
   "model_b_photo_appeal": {
     "mean_baseline_rmse": 20.591,
@@ -30,46 +113,91 @@
   "allocation_simulation": [
     {
       "budget_usd": 500,
+      "budget_myr": 2250,
       "pets_supported": 50,
       "random_at_risk_reached": 14.1,
-      "pawlift_at_risk_reached": 37.0,
-      "uplift_pct": 161.9,
+      "pawlift_at_risk_reached": 36.0,
       "precision_random_pct": 28.2,
-      "precision_pawlift_pct": 74.0
+      "precision_pawlift_pct": 72.0,
+      "uplift_pct": 154.9
     },
     {
       "budget_usd": 1000,
+      "budget_myr": 4500,
       "pets_supported": 100,
       "random_at_risk_reached": 27.6,
-      "pawlift_at_risk_reached": 70.0,
-      "uplift_pct": 153.5,
+      "pawlift_at_risk_reached": 68.0,
       "precision_random_pct": 27.6,
-      "precision_pawlift_pct": 70.0
+      "precision_pawlift_pct": 68.0,
+      "uplift_pct": 146.2
     },
     {
       "budget_usd": 2500,
+      "budget_myr": 11250,
       "pets_supported": 250,
       "random_at_risk_reached": 70.0,
-      "pawlift_at_risk_reached": 164.0,
-      "uplift_pct": 134.4,
+      "pawlift_at_risk_reached": 165.0,
       "precision_random_pct": 28.0,
-      "precision_pawlift_pct": 65.6
+      "precision_pawlift_pct": 66.0,
+      "uplift_pct": 135.8
     },
     {
       "budget_usd": 5000,
+      "budget_myr": 22500,
       "pets_supported": 500,
       "random_at_risk_reached": 140.2,
-      "pawlift_at_risk_reached": 331.0,
-      "uplift_pct": 136.1,
+      "pawlift_at_risk_reached": 314.0,
       "precision_random_pct": 28.0,
-      "precision_pawlift_pct": 66.2
+      "precision_pawlift_pct": 62.8,
+      "uplift_pct": 123.9
+    }
+  ],
+  "revenue_scenarios_per_1k": [
+    {
+      "scenario": "Conservative",
+      "conversion_pct": 2.0,
+      "donors_per_1k": 20,
+      "avg_donation_usd": 5.0,
+      "gross_usd": 100.0,
+      "fpx_fee_usd": 4.4,
+      "stripe_fee_usd": 8.9,
+      "net_fpx_usd": 95.6,
+      "net_stripe_usd": 91.1,
+      "net_fpx_myr": 430.0
+    },
+    {
+      "scenario": "Base",
+      "conversion_pct": 3.5,
+      "donors_per_1k": 35,
+      "avg_donation_usd": 6.0,
+      "gross_usd": 210.0,
+      "fpx_fee_usd": 7.7,
+      "stripe_fee_usd": 16.59,
+      "net_fpx_usd": 202.3,
+      "net_stripe_usd": 193.41,
+      "net_fpx_myr": 910.0
+    },
+    {
+      "scenario": "Optimistic",
+      "conversion_pct": 5.0,
+      "donors_per_1k": 50,
+      "avg_donation_usd": 8.0,
+      "gross_usd": 400.0,
+      "fpx_fee_usd": 11.0,
+      "stripe_fee_usd": 26.6,
+      "net_fpx_usd": 389.0,
+      "net_stripe_usd": 373.4,
+      "net_fpx_myr": 1750.0
     }
   ],
   "unit_economics": {
     "hosting_cost_monthly_usd": 0.0,
     "inference_cost_per_1k_users_usd": 0.0,
-    "bundle_size_bytes": 7688,
+    "risk_model_bytes": 11820,
+    "photo_model_bytes": 682,
+    "bundle_size_bytes": 12502,
     "care_cost_per_day_usd": 2.0,
-    "micro_donation_usd": 2.0
+    "care_cost_per_day_myr": 10.0,
+    "myr_per_usd": 4.5
   }
 }

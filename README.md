@@ -1,22 +1,16 @@
 # PawLift
 
-A zero-cost, browser-based adoption risk router and portrait card maker built for the **PetFinder.my - AI Fur Good** Kaggle hackathon.
+A zero-cost, browser-based adoption urgency router, free shelter poster maker, and donor sponsorship queue built for the **PetFinder.my - AI Fur Good** Kaggle hackathon.
 
-Everything runs client-side with static hosting (`$0/month` hosting, `$0.00` inference cost per 1,000 users, and **7.5 KB** total exported ML JSON payload).
+Everything runs client-side with static hosting (`$0/month` hosting, `$0.00` inference cost per 1,000 users, and **12.2 KB** total exported ML JSON payload — including all **300** TF-IDF vocabulary words with zero train-serving skew).
 
-## What It Does
-- **01 Shelter Intake:** Predicts each pet's probability of waiting past 100 days (`AdoptionSpeed == 4`) using a 5-fold validated tabular + cleaned TF-IDF model (`ROC-AUC 0.7259`). Explains top log-odds drivers and suggests controllable listing improvements.
-- **02 Card Studio:** Analyzes any pet photo locally on HTML5 Canvas (brightness, RMS contrast, Laplacian sharpness, resolution) and exports a `1080×1350` PNG adoption or supporter card. No photos leave the user's device.
-- **03 Validation & Cost:** Documents out-of-fold benchmarks, location/contact leakage cleanup, an honest negative result on 12-flag Pawpularity metadata, and a `$500` to `$5,000` fundraising allocation simulation.
-
-## Repository Layout
-```
-app/                        Static web app (HTML/CSS/JS + exported JSON models + sample photos)
-notebook/pawlift_studio.ipynb  Reproducible Kaggle notebook (EDA, 5-fold CV, plots, JSON export)
-notebook/train_and_export.py   Standalone training & export script
-docs/KAGGLE_WRITEUP_DRAFT.md   Draft hackathon writeup
-assets/pawlift_demo_final.mp4  Walkthrough demo video (01:31)
-```
+## How Roles Work
+- **01 Shelter Intake (100% Free, No Watermarks):** Predicts each pet's >100-day wait risk (`StratifiedGroupKFold` per `RescuerID`: `ROC-AUC 0.7080`; `StratifiedKFold`: `0.7259`), flags keyword-stuffing or missing-photo anomalies, explains top drivers, and hands off to the free HD poster generator.
+- **02 Card Studio & Donor Queue:**
+  - *Shelter Adoption Poster:* Always **100% free HD (`1080×1350`)**, zero watermark, realistic PetFinder.my footer + QR placeholder.
+  - *Urgent Care Queue (Donor View):* Verified `PetID` listings sorted by risk with a **RM50 (~$10)/pet daily cap** and live demo sponsorship totals.
+  - *Optional Supporter Certificate:* **RM10 (~$2)** simulated micro-donation issues a demo receipt ID (`PL-DEMO-XXXX`).
+- **03 Validation & Economics:** Loaded **100% dynamically** from `app/models/metrics_summary.json` (exported directly by `notebook/pawlift_studio.ipynb`), displaying rescuer-grouped CV, subgroup error analysis, Model B's honest negative result, net revenue per 1,000 active users (after FPX / Stripe fees), and abuse safeguards.
 
 ## Run Locally
 ```bash
@@ -24,14 +18,6 @@ python -m http.server 8000 --directory app
 ```
 Then open `http://localhost:8000`.
 
-## Reproducible ML Pipeline
-- Public Kaggle Notebook: https://www.kaggle.com/code/khamalputra/pawlift-studio
-- Local script: `python notebook/train_and_export.py` (uses the official `petfinder-adoption-prediction` and `petfinder-pawpularity-score` CSVs inside `data/`).
-
-## Deploy on Vercel
-Import this repository in Vercel with:
-- **Framework Preset:** `Other`
-- **Build Command:** *(leave empty)*
-- **Output Directory:** `app`
-
-Zero environment variables or API keys are required.
+## Reproducible Links
+- **Public Kaggle Notebook:** https://www.kaggle.com/code/khamalputra/pawlift-studio
+- **Deploy on Vercel:** Import repo with **Framework Preset:** `Other`, **Build Command:** *(empty)*, **Output Directory:** `app` (configured in `vercel.json`).

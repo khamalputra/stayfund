@@ -3,9 +3,16 @@
 let riskModel = null;
 let metricsSummary = null;
 let uploadedImage = null;
-let hdUnlocked = false;
+let certReceiptId = null;
+let activePetId = "ea159d8da";
 let lastRiskPct = 0;
-let pendingModalContext = "hd";
+let pendingDonation = { amountUsd: 2, amountMyr: 10, context: "queue", petKey: "bobi", label: "Bobi" };
+let demoTotalMyr = 0;
+let demoTotalUsd = 0;
+let toastTimer = null;
+
+const DAILY_CAP_MYR = 50;
+const MYR_PER_USD = 4.5;
 
 const FEATURE_LABELS = {
   is_cat: "Species (Cat vs Dog)",
@@ -35,6 +42,7 @@ const FEATURE_LABELS = {
 const PRESETS = {
   senior_dog: {
     petName: "Bobi",
+    petId: "ea159d8da",
     photo: "samples/bobi.jpg",
     isCat: "0",
     ageMonths: 84,
@@ -57,6 +65,7 @@ const PRESETS = {
   },
   fluffy_kitten: {
     petName: "Mochi",
+    petId: "4a9793dfb",
     photo: "samples/mochi.jpg",
     isCat: "1",
     ageMonths: 3,
@@ -79,6 +88,7 @@ const PRESETS = {
   },
   stray_cat: {
     petName: "Oyen",
+    petId: "42e7de7c0",
     photo: "samples/oyen.jpg",
     isCat: "1",
     ageMonths: 36,
@@ -101,6 +111,12 @@ const PRESETS = {
   },
 };
 
+const QUEUE_STATE = [
+  { key: "oyen", name: "Oyen", petId: "42e7de7c0", photo: "samples/oyen.jpg", riskPct: 94, fundedMyr: 0, verified: true },
+  { key: "bobi", name: "Bobi", petId: "ea159d8da", photo: "samples/bobi.jpg", riskPct: 89, fundedMyr: 10, verified: true },
+  { key: "mochi", name: "Mochi", petId: "4a9793dfb", photo: "samples/mochi.jpg", riskPct: 9, fundedMyr: 0, verified: true },
+];
+
 function sigmoid(x) {
   if (x >= 0) {
     const z = Math.exp(-x);
@@ -110,16 +126,30 @@ function sigmoid(x) {
   return z / (1 + z);
 }
 
+function showToast(msg) {
+  const el = document.getElementById("toastBanner");
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 4200);
+}
+
+function makeReceiptId() {
+  return "PL-DEMO-" + Math.random().toString(16).slice(2, 6).toUpperCase();
+}
+
 function getFormValues() {
   const desc = document.getElementById("description").value.trim();
+  const feeClipMax = (riskModel && riskModel.fee_clip_max) || 1000;
   const age = Math.max(0, Math.min(240, Number(document.getElementById("ageMonths").value) || 0));
-  const fee = Math.max(0, Math.min(2000, Number(document.getElementById("fee").value) || 0));
+  const fee = Math.max(0, Math.min(feeClipMax, Number(document.getElementById("fee").value) || 0));
   const photoAmt = Math.max(0, Math.min(30, Number(document.getElementById("photoAmt").value) || 0));
   const petName = document.getElementById("petName").value.trim();
 
   return {
     petName: petName || "Pet",
     rawDesc: desc,
+    feeRaw: fee,
     is_cat: Number(document.getElementById("isCat").value),
     log_age: Math.log1p(age),
     is_female: Number(document.getElementById("isFemale").value),
@@ -145,6 +175,28 @@ function getFormValues() {
   };
 }
 
+function evaluateAbuseGuardrails(v) {
+  const flags = [];
+  const urgentHits = (v.rawDesc.match(/\b(urgent|rescue|stray|injured|abandon|sick|help|senior|blind)\b/gi) || []).length;
+  if (urgentHits >= 4) {
+    flags.push(`Possible keyword stuffing (${urgentHits} urgency terms). Listings require manual PetID review before entering the paid donor queue.`);
+  }
+  if (v.no_photo === 1) {
+    flags.push("Missing photo detected. Unverified zero-photo listings are held from automated donor routing until at least 1 photo is attached.");
+  }
+  if (v.rawDesc.length > 0 && v.rawDesc.length < 30) {
+    flags.push("Very short description (<30 chars). Add verifiable context before requesting sponsorship.");
+  }
+  const box = document.getElementById("abuseGuardrailBox");
+  const txt = document.getElementById("abuseGuardrailText");
+  if (flags.length > 0) {
+    txt.textContent = flags[0];
+    box.hidden = false;
+  } else {
+    box.hidden = true;
+  }
+}
+
 function predictAdoptionRisk() {
   if (!riskModel) return;
   const v = getFormValues();
@@ -165,6 +217,7 @@ function predictAdoptionRisk() {
     contribs.push({ label, val: c });
   });
 
+  // Zero train-serving skew: L2 norm uses ALL 300 exported TF-IDF vocabulary words
   const tokens = v.rawDesc.toLowerCase().match(/\b[a-z]{3,}\b/g) || [];
   if (tokens.length > 0 && riskModel.tfidf) {
     const counts = {};
@@ -212,8 +265,14 @@ function predictAdoptionRisk() {
     meterFill.style.backgroundColor = "#214034";
   }
 
+  const basePct = (riskModel.base_rate * 100).toFixed(1);
   document.getElementById("riskSummary").textContent =
-    `Dataset base rate: ${(riskModel.base_rate * 100).toFixed(1)}% unadopted past 100 days`;
+    `Dataset base rate: ${basePct}% unadopted past 100 days`;
+  document.getElementById("baseTick").style.left = `${basePct}%`;
+  document.getElementById("baseLabel").style.left = `${basePct}%`;
+  document.getElementById("baseLabel").textContent = `Base ${Math.round(riskModel.base_rate * 100)}%`;
+
+  evaluateAbuseGuardrails(v);
 
   contribs.sort((a, b) => Math.abs(b.val) - Math.abs(a.val));
   const top = contribs.slice(0, 6);
@@ -233,55 +292,124 @@ function predictAdoptionRisk() {
     .join("");
 
   const fixes = [];
-  if (v.PhotoAmt < 3) {
-    fixes.push("Add 3–6 clear daylight photos; listing photo count strongly correlates with faster adoption.");
-  }
-  if (v.rawDesc.length < 180) {
-    fixes.push("Expand the description past 180 characters with daily habits, temperament, and care needs.");
-  }
-  if (!v.has_video) {
-    fixes.push("Attach a short 10-second video clip showing movement and interaction to raise donor trust.");
-  }
-  if (v.is_free === 0) {
-    fixes.push("Clarify what the adoption fee covers (vaccines, deworming, transport) so adopters see value.");
-  }
-  if (!v.has_friendly_kw) {
-    fixes.push("Mention accurate positive traits (friendly, calm, playful, gentle, trained) where truthful.");
-  }
-  if (fixes.length === 0) {
-    fixes.push("Listing fundamentals look strong. Share a generated portrait card to widen reach.");
-  }
+  if (v.PhotoAmt < 3) fixes.push("Add 3–6 clear daylight photos; photo count strongly correlates with faster adoption.");
+  if (v.rawDesc.length < 180) fixes.push("Expand the description past 180 characters with daily habits, temperament, and care needs.");
+  if (!v.has_video) fixes.push("Attach a short 10-second video clip showing movement and interaction to raise adopter trust.");
+  if (v.is_free === 0) fixes.push("Clarify what the MYR adoption fee covers (vaccines, deworming, transport).");
+  if (!v.has_friendly_kw) fixes.push("Mention accurate positive traits (friendly, calm, playful, gentle, trained) where truthful.");
+  if (fixes.length === 0) fixes.push("Listing fundamentals look strong. Share a free HD adoption poster to widen reach.");
+
   document.getElementById("fixList").innerHTML = fixes
     .slice(0, 3)
     .map((f, idx) => `<li><span class="list-dash">0${idx + 1}</span><span>${f}</span></li>`)
     .join("");
 
-  document.getElementById("sponsorTitle").textContent = `Sponsor ${v.petName}’s care`;
-  document.getElementById("sponsorCopy").textContent =
+  document.getElementById("shelterActionTitle").textContent = `Publish ${v.petName}’s free adoption poster`;
+  document.getElementById("shelterActionCopy").textContent =
     lastRiskPct >= 35
-      ? `${v.petName} ranks at ${lastRiskPct}% long-wait risk and is prioritized for daily meal sponsorship.`
-      : `${v.petName} shows healthy adoption momentum (${lastRiskPct}% risk). Donations still offset shelter food costs.`;
+      ? `${v.petName} ranks at ${lastRiskPct}% long-wait risk and qualifies for priority placement in the donor queue once PetID is verified.`
+      : `${v.petName} shows healthy adoption momentum (${lastRiskPct}% risk). Export a clean HD poster at zero cost.`;
+}
+
+function renderUrgentQueue() {
+  const sorted = [...QUEUE_STATE].sort((a, b) => b.riskPct - a.riskPct);
+  document.getElementById("urgentQueueList").innerHTML = sorted
+    .map((item) => {
+      const capPct = Math.min(100, Math.round((item.fundedMyr / DAILY_CAP_MYR) * 100));
+      const capped = item.fundedMyr >= DAILY_CAP_MYR;
+      const riskCls = item.riskPct >= 50 ? "status-critical" : item.riskPct >= 35 ? "status-high" : "status-ok";
+      return `
+        <article class="queue-card">
+          <div class="queue-top">
+            <img src="${item.photo}" alt="${item.name}" width="48" height="48" />
+            <div class="queue-meta">
+              <strong>${item.name}</strong>
+              <small>PetID ${item.petId} · Verified</small>
+            </div>
+            <span class="status-tag ${riskCls}" style="margin-left:auto;">${item.riskPct}% risk</span>
+          </div>
+          <div>
+            <div class="queue-cap-row">
+              <span>Today: RM${item.fundedMyr} / RM${DAILY_CAP_MYR} cap</span>
+              <span>${capPct}%</span>
+            </div>
+            <div class="meter-track"><div class="meter-fill ${capped ? "fill-muted" : "fill-signal"}" style="width:${capPct}%"></div></div>
+          </div>
+          <button type="button" class="btn btn-ink btn-sm" data-queue-sponsor="${item.key}" ${capped ? "disabled" : ""}>
+            ${capped ? "Daily cap reached" : "Sponsor 1 day (RM10 / ~$2)"}
+          </button>
+        </article>`;
+    })
+    .join("");
+
+  document.querySelectorAll("[data-queue-sponsor]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const item = QUEUE_STATE.find((q) => q.key === btn.dataset.queueSponsor);
+      if (!item) return;
+      openDonationModal({ amountUsd: 2, amountMyr: 10, context: "queue", petKey: item.key, label: item.name });
+    });
+  });
+
+  document.getElementById("sessionTotalLabel").textContent = `RM${demoTotalMyr} (~$${demoTotalUsd.toFixed(0)})`;
 }
 
 function sendPetToStudio() {
   const name = document.getElementById("petName").value.trim() || "Bobi";
+  document.getElementById("cardMode").value = "adoption";
   document.getElementById("cardPetName").value = name;
   document.getElementById("cardCaption").value =
-    `${lastRiskPct}% long-wait risk · Sponsor one day of care to help ${name}.`;
+    `${lastRiskPct}% long-wait risk · Visit PetFinder.my to sponsor 1 day for ${name}.`;
+  updateCardModeUI();
   switchTab("studio", true);
   renderCard();
 }
 
+function updateCardModeUI() {
+  const mode = document.getElementById("cardMode").value;
+  const badge = document.getElementById("hdBadge");
+  const primaryBtn = document.getElementById("downloadPrimaryBtn");
+  const certBtn = document.getElementById("unlockCertBtn");
+  const note = document.getElementById("certNote");
+
+  if (mode === "adoption") {
+    badge.className = "status-tag status-ok";
+    badge.textContent = "Free HD · No watermark";
+    primaryBtn.textContent = "Download Free HD Poster (PNG)";
+    certBtn.hidden = true;
+    note.textContent = "Shelter posters are always watermark-free and include a PetFinder.my donor link and QR placeholder.";
+  } else if (certReceiptId) {
+    badge.className = "status-tag status-ok";
+    badge.textContent = `Receipt ${certReceiptId}`;
+    primaryBtn.textContent = "Download Verified Certificate (PNG)";
+    certBtn.hidden = true;
+    note.textContent = `Demo receipt ${certReceiptId} issued. In production, this ID is signed by a server-side payment webhook.`;
+  } else {
+    badge.className = "status-tag status-warn";
+    badge.textContent = "Optional donor reward";
+    primaryBtn.textContent = "Download Preview (PNG)";
+    certBtn.hidden = false;
+    note.textContent = "Supporter Certificates are an optional reward for donors or pet owners sponsoring 1 day of shelter care (RM10 / ~$2).";
+  }
+}
+
 // ---------------------------------------------------------------------------
-// CARD STUDIO: REAL PIXEL ANALYSIS & 1080x1350 EDITORIAL PROOF RENDER
+// CARD STUDIO: PIXEL CHECK & 1080x1350 POSTER WITH REALISTIC QR FOOTER
 // ---------------------------------------------------------------------------
-function loadSampleImage(src, petName) {
+function loadSampleImage(src, petName, petId) {
   const img = new Image();
   img.onload = () => {
     uploadedImage = img;
     if (petName) document.getElementById("cardPetName").value = petName;
+    if (petId) activePetId = petId;
     analyzeImagePixels(img);
     renderCard();
+  };
+  img.onerror = () => {
+    document.getElementById("photoVerdict").className = "status-tag status-high";
+    document.getElementById("photoVerdict").textContent = "Load failed";
+    document.getElementById("photoScore").textContent = "--";
+    document.getElementById("photoTips").innerHTML =
+      `<li><span class="list-dash">01</span><span>Could not load sample image <code>${src}</code>. Upload a local photo instead.</span></li>`;
   };
   img.src = src;
 }
@@ -339,16 +467,9 @@ function analyzeImagePixels(img) {
   document.getElementById("mRes").textContent = `${img.width}×${img.height}`;
 
   const verdict = document.getElementById("photoVerdict");
-  if (total >= 78) {
-    verdict.className = "status-tag status-ok";
-    verdict.textContent = "Ready to share";
-  } else if (total >= 58) {
-    verdict.className = "status-tag status-warn";
-    verdict.textContent = "Usable";
-  } else {
-    verdict.className = "status-tag status-high";
-    verdict.textContent = "Retake advised";
-  }
+  if (total >= 78) { verdict.className = "status-tag status-ok"; verdict.textContent = "Ready to share"; }
+  else if (total >= 58) { verdict.className = "status-tag status-warn"; verdict.textContent = "Usable"; }
+  else { verdict.className = "status-tag status-high"; verdict.textContent = "Retake advised"; }
 
   const tips = [];
   if (mean < 85) tips.push("Underexposed — move closer to window light or diffuse daylight.");
@@ -364,6 +485,31 @@ function analyzeImagePixels(img) {
     .join("");
 }
 
+function drawQrPlaceholder(ctx, x, y, size, seedStr, fg, bg) {
+  ctx.fillStyle = bg;
+  ctx.fillRect(x, y, size, size);
+  const cells = 9;
+  const pad = Math.round(size * 0.1);
+  const step = (size - pad * 2) / cells;
+  ctx.fillStyle = fg;
+
+  // Deterministic pseudo-QR finder pattern from PetID (visual placeholder for production QR URL)
+  let h = 0;
+  for (let i = 0; i < seedStr.length; i++) h = (h * 31 + seedStr.charCodeAt(i)) >>> 0;
+  for (let r = 0; r < cells; r++) {
+    for (let c = 0; c < cells; c++) {
+      const inTL = r < 3 && c < 3;
+      const inTR = r < 3 && c >= cells - 3;
+      const inBL = r >= cells - 3 && c < 3;
+      const corner = (inTL || inTR || inBL) && !(r === 1 && c === 1) && !(r === 1 && c === cells - 2) && !(r === cells - 2 && c === 1);
+      h = (h * 1103515245 + 12345) >>> 0;
+      if (corner || (h % 3 === 0)) {
+        ctx.fillRect(x + pad + c * step, y + pad + r * step, step - 1, step - 1);
+      }
+    }
+  }
+}
+
 function renderCard() {
   const canvas = document.getElementById("cardCanvas");
   const ctx = canvas.getContext("2d");
@@ -376,22 +522,20 @@ function renderCard() {
   const caption = document.getElementById("cardCaption").value.trim() || "Sponsor one day of shelter care.";
 
   const themes = {
-    forest: { bg: "#214034", ink: "#FBF9F5", sub: "#CFDCD4", rule: "rgba(251,249,245,0.28)", tag: "#B8422A" },
-    rust: { bg: "#9E3B26", ink: "#FBF9F5", sub: "#F3D9D1", rule: "rgba(251,249,245,0.28)", tag: "#1C1B19" },
-    paper: { bg: "#F6F3EC", ink: "#1C1B19", sub: "#5C574E", rule: "#C9C1B2", tag: "#B8422A" },
+    forest: { bg: "#214034", ink: "#FBF9F5", sub: "#CFDCD4", rule: "rgba(251,249,245,0.28)" },
+    rust: { bg: "#9E3B26", ink: "#FBF9F5", sub: "#F3D9D1", rule: "rgba(251,249,245,0.28)" },
+    paper: { bg: "#F6F3EC", ink: "#1C1B19", sub: "#5C574E", rule: "#C9C1B2" },
   };
   const t = themes[themeKey] || themes.forest;
 
   ctx.fillStyle = t.bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Top editorial hairline header
   ctx.fillStyle = t.sub;
   ctx.font = "500 22px 'IBM Plex Mono', monospace";
-  ctx.fillText(mode === "adoption" ? "URGENT ADOPTION DISPATCH" : "SUPPORTER CERTIFICATE", 68, 86);
-
+  ctx.fillText(mode === "adoption" ? "ADOPTION & CARE POSTER" : "SUPPORTER CERTIFICATE", 68, 86);
   ctx.textAlign = "right";
-  ctx.fillText("PETFINDER.MY", W - 68, 86);
+  ctx.fillText(`PETID ${activePetId.toUpperCase()}`, W - 68, 86);
   ctx.textAlign = "left";
 
   ctx.strokeStyle = t.rule;
@@ -401,8 +545,7 @@ function renderCard() {
   ctx.lineTo(W - 68, 108);
   ctx.stroke();
 
-  // Sharp-cornered editorial photo plate
-  const px = 68, py = 138, pw = W - 136, ph = 800;
+  const px = 68, py = 138, pw = W - 136, ph = 790;
   ctx.save();
   ctx.beginPath();
   ctx.rect(px, py, pw, ph);
@@ -425,42 +568,43 @@ function renderCard() {
     ctx.fillRect(px, py, pw, ph);
   }
 
-  if (!hdUnlocked) {
+  // Only show preview bar on UNVERIFIED supporter certificates; shelter posters are always clean HD!
+  if (mode === "supporter" && !certReceiptId) {
     ctx.fillStyle = "rgba(28, 27, 25, 0.72)";
     ctx.fillRect(px, py + ph - 52, pw, 52);
     ctx.fillStyle = "#FBF9F5";
     ctx.font = "500 20px 'IBM Plex Mono', monospace";
-    ctx.fillText("PAWLIFT PROOF  ·  UNLOCK CLEAN HD FOR $2", px + 24, py + ph - 19);
+    ctx.fillText("SUPPORTER PREVIEW · CONFIRM RM10 (~$2) FOR RECEIPT ID", px + 24, py + ph - 19);
   }
   ctx.restore();
 
-  // Title & caption
   ctx.fillStyle = t.ink;
   ctx.font = "400 88px 'Newsreader', Georgia, serif";
-  ctx.fillText(name, 68, 1044);
+  ctx.fillText(name, 68, 1034);
 
   ctx.fillStyle = t.sub;
   ctx.font = "400 32px 'IBM Plex Sans', sans-serif";
-  wrapText(ctx, caption, 68, 1102, W - 136, 44, 2);
+  wrapText(ctx, caption, 68, 1092, W - 260, 44, 2);
 
-  // Footer rule
+  // Realistic QR placeholder on bottom-right for instant PetFinder.my sharing
+  drawQrPlaceholder(ctx, W - 180, 1002, 112, activePetId, "#1C1B19", "#FBF9F5");
+
   ctx.strokeStyle = t.rule;
   ctx.beginPath();
-  ctx.moveTo(68, 1212);
-  ctx.lineTo(W - 68, 1212);
+  ctx.moveTo(68, 1208);
+  ctx.lineTo(W - 68, 1208);
   ctx.stroke();
 
   ctx.fillStyle = t.ink;
   ctx.font = "500 24px 'IBM Plex Mono', monospace";
-  ctx.fillText(
-    hdUnlocked ? "HD UNLOCKED · 1 DAY OF CARE SPONSORED" : "$2.00 = 1 DAY OF SHELTER CARE",
-    68,
-    1264
-  );
+  const footerLine = mode === "supporter" && certReceiptId
+    ? `VERIFIED RECEIPT ${certReceiptId} · 1 CARE DAY FUNDED`
+    : "VISIT PETFINDER.MY TO SPONSOR · RM10 (~$2) / DAY";
+  ctx.fillText(footerLine, 68, 1260);
 
   ctx.fillStyle = t.sub;
   ctx.font = "400 21px 'IBM Plex Mono', monospace";
-  ctx.fillText("AI FUR GOOD · ZERO-COST CLIENT RENDER", 68, 1298);
+  ctx.fillText(`SCAN OR SEARCH PETID ${activePetId.toUpperCase()} ON PETFINDER.MY`, 68, 1296);
 }
 
 function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
@@ -475,8 +619,7 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
       y += lineHeight;
       lineCount++;
       if (lineCount >= maxLines - 1) {
-        const rest = words.slice(n).join(" ");
-        ctx.fillText(rest, x, y, maxWidth);
+        ctx.fillText(words.slice(n).join(" "), x, y, maxWidth);
         return;
       }
     } else {
@@ -509,8 +652,80 @@ function downloadCanvas(filename) {
 }
 
 // ---------------------------------------------------------------------------
-// SIMULATION
+// TAB 3: DYNAMICALLY POPULATED FROM metrics_summary.json (ZERO HARDCODED DRIFT)
 // ---------------------------------------------------------------------------
+function populateValidationTab() {
+  if (!metricsSummary) return;
+
+  const kb = (metricsSummary.unit_economics.bundle_size_bytes / 1024).toFixed(1);
+  document.getElementById("bundleSizeLabel").textContent = `${kb} KB`;
+
+  const gkf = metricsSummary.cv_results.stratified_group_kfold;
+  const skf = metricsSummary.cv_results.stratified_kfold;
+  document.getElementById("kpiAuc").textContent = gkf.deployed_tabular_nlp_lr.roc_auc.toFixed(4);
+
+  const baseRev = metricsSummary.revenue_scenarios_per_1k.find((r) => r.scenario === "Base");
+  if (baseRev) {
+    document.getElementById("kpiNetRev").textContent = `$${baseRev.net_fpx_usd.toFixed(0)}`;
+  }
+
+  // Model A CV Table (both schemes)
+  const modelRows = [
+    ["Stratified · Baseline LogReg", skf.baseline_tabular_lr, false],
+    ["Stratified · Tabular+300 TF-IDF", skf.deployed_tabular_nlp_lr, false],
+    ["Stratified · LightGBM (Tab)", skf.lightgbm_benchmark, false],
+    ["GroupKFold · Baseline LogReg", gkf.baseline_tabular_lr, false],
+    ["GroupKFold · Deployed JSON (300w)", gkf.deployed_tabular_nlp_lr, true],
+    ["GroupKFold · LightGBM (Tab)", gkf.lightgbm_benchmark, false],
+  ];
+  document.getElementById("modelATableBody").innerHTML = modelRows
+    .map(([label, m, hi]) => `
+      <tr class="${hi ? "row-selected" : ""}">
+        <td>${hi ? `<strong>${label}</strong>` : label}</td>
+        <td>${m.roc_auc.toFixed(4)}</td>
+        <td>${m.pr_auc.toFixed(4)}</td>
+        <td>${m.brier.toFixed(4)}</td>
+      </tr>`)
+    .join("");
+
+  // Revenue table
+  document.getElementById("revenueTableBody").innerHTML = metricsSummary.revenue_scenarios_per_1k
+    .map((r) => `
+      <tr class="${r.scenario === "Base" ? "row-selected" : ""}">
+        <td><strong>${r.scenario}</strong> (${r.conversion_pct}% × $${r.avg_donation_usd})</td>
+        <td>$${r.gross_usd.toFixed(0)}</td>
+        <td><strong>$${r.net_fpx_usd.toFixed(2)}</strong> (RM${r.net_fpx_myr.toFixed(0)})</td>
+        <td>$${r.net_stripe_usd.toFixed(2)}</td>
+      </tr>`)
+    .join("");
+
+  // Subgroup error analysis table
+  document.getElementById("subgroupTableBody").innerHTML = metricsSummary.subgroup_error_analysis
+    .map((s) => `
+      <tr>
+        <td>${s.subgroup}</td>
+        <td>${s.count.toLocaleString()}</td>
+        <td>${s.base_rate_pct.toFixed(1)}%</td>
+        <td>${s.mean_pred_pct.toFixed(1)}%</td>
+        <td>${s.roc_auc.toFixed(4)}</td>
+      </tr>`)
+    .join("");
+
+  const ec = metricsSummary.error_counts;
+  document.getElementById("errorCountNote").textContent =
+    `Unseen-rescuer error counts: ${ec.high_conf_fp_count} high-confidence false positives (pred ≥65%, adopted fast) and ${ec.high_conf_fn_count} false negatives (pred ≤15%, waited >100d). Seniors (≥60m) are slightly over-predicted due to linear age extrapolation.`;
+
+  // Model B table
+  const mb = metricsSummary.model_b_photo_appeal;
+  document.getElementById("modelBTableBody").innerHTML = `
+    <tr><td>Mean baseline</td><td>${mb.mean_baseline_rmse.toFixed(4)}</td><td>Always ${metricsSummary.datasets.pawpularity_mean}</td></tr>
+    <tr class="row-selected"><td>Ridge (12 binary flags)</td><td>${mb.deployed_ridge_rmse.toFixed(4)}</td><td>Near-zero signal</td></tr>
+    <tr><td>LightGBM benchmark</td><td>${mb.lightgbm_benchmark_rmse.toFixed(4)}</td><td>Weak metadata</td></tr>
+  `;
+
+  updateSimulation();
+}
+
 function updateSimulation() {
   if (!metricsSummary) return;
   const budget = Number(document.getElementById("budgetSelect").value);
@@ -525,7 +740,7 @@ function updateSimulation() {
 }
 
 // ---------------------------------------------------------------------------
-// ACCESSIBLE TABS & NATIVE DIALOG
+// NAVIGATION & MODAL
 // ---------------------------------------------------------------------------
 function switchTab(tabId, moveFocus = false) {
   const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
@@ -544,17 +759,17 @@ function switchTab(tabId, moveFocus = false) {
   if (tabId === "studio") renderCard();
 }
 
-function openSponsorModal(amount, context) {
-  const dialog = document.getElementById("donateModal");
-  pendingModalContext = context;
-  const days = Math.max(1, Math.round(amount / 2));
-  document.getElementById("modalAmount").textContent = `$${amount.toFixed(2)} USD`;
+function openDonationModal(opts) {
+  pendingDonation = opts;
+  document.getElementById("modalPetTarget").textContent = opts.label;
+  document.getElementById("modalAmount").textContent = `RM${opts.amountMyr} (~$${opts.amountUsd.toFixed(2)})`;
+  const days = Math.max(1, Math.round(opts.amountUsd / 2));
   document.getElementById("modalImpact").textContent = `${days} day${days > 1 ? "s" : ""} of food & care`;
   document.getElementById("modalTitle").textContent =
-    context === "hd" ? "Unlock Clean HD Card" : "Record Demo Sponsorship";
+    opts.context === "certificate" ? "Issue Verified Supporter Receipt" : "Sponsor Daily Shelter Care";
   document.getElementById("confirmDemoBtn").textContent =
-    context === "hd" ? "Confirm demo donation & unlock" : "Confirm demo sponsorship";
-  dialog.showModal();
+    opts.context === "certificate" ? "Confirm demo donation & issue receipt" : "Confirm demo sponsorship";
+  document.getElementById("donateModal").showModal();
 }
 
 function closeSponsorModal() {
@@ -585,14 +800,17 @@ async function init() {
     panel.addEventListener("beforematch", () => switchTab(panel.id.replace("tab-", "")));
   });
 
-  document.getElementById("sponsorDayBtn").addEventListener("click", () => openSponsorModal(2, "shelter"));
-  document.getElementById("sponsorWeekBtn").addEventListener("click", () => openSponsorModal(10, "shelter"));
   document.getElementById("sendToStudioBtn").addEventListener("click", sendPetToStudio);
+  document.getElementById("sponsorDayBtn").addEventListener("click", () => {
+    const petName = document.getElementById("petName").value.trim() || "Bobi";
+    openDonationModal({ amountUsd: 2, amountMyr: 10, context: "shelter", petKey: "bobi", label: petName });
+  });
 
   document.querySelectorAll("[data-preset]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const p = PRESETS[btn.dataset.preset];
       if (!p) return;
+      activePetId = p.petId;
       document.getElementById("petName").value = p.petName;
       document.getElementById("isCat").value = p.isCat;
       document.getElementById("ageMonths").value = p.ageMonths;
@@ -612,7 +830,7 @@ async function init() {
       document.getElementById("hasVideo").checked = p.hasVideo;
       document.getElementById("description").value = p.description;
       predictAdoptionRisk();
-      if (p.photo) loadSampleImage(p.photo, p.petName);
+      if (p.photo) loadSampleImage(p.photo, p.petName, p.petId);
     });
   });
 
@@ -623,15 +841,9 @@ async function init() {
   const photoInput = document.getElementById("photoInput");
   photoInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
   dropZone.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      photoInput.click();
-    }
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); photoInput.click(); }
   });
-  dropZone.addEventListener("dragover", (e) => {
-    e.preventDefault();
-    dropZone.classList.add("dragover");
-  });
+  dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
   dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
   dropZone.addEventListener("drop", (e) => {
     e.preventDefault();
@@ -640,60 +852,82 @@ async function init() {
   });
 
   document.querySelectorAll("[data-sample]").forEach((btn) => {
-    btn.addEventListener("click", () => loadSampleImage(btn.dataset.sample, btn.dataset.name));
+    btn.addEventListener("click", () => loadSampleImage(btn.dataset.sample, btn.dataset.name, btn.dataset.petid));
   });
 
   ["cardPetName", "cardTheme", "cardMode", "cardCaption"].forEach((id) => {
-    document.getElementById(id).addEventListener("input", renderCard);
-    document.getElementById(id).addEventListener("change", renderCard);
+    document.getElementById(id).addEventListener("input", () => { updateCardModeUI(); renderCard(); });
+    document.getElementById(id).addEventListener("change", () => { updateCardModeUI(); renderCard(); });
   });
 
-  document.getElementById("downloadFreeBtn").addEventListener("click", () => downloadCanvas("pawlift-proof.png"));
-  document.getElementById("unlockHdBtn").addEventListener("click", () => {
-    if (hdUnlocked) downloadCanvas("pawlift-HD.png");
-    else openSponsorModal(2, "hd");
+  document.getElementById("downloadPrimaryBtn").addEventListener("click", () => {
+    const mode = document.getElementById("cardMode").value;
+    downloadCanvas(mode === "adoption" ? "pawlift-shelter-poster-HD.png" : "pawlift-supporter-certificate.png");
+    showToast(mode === "adoption" ? "Free HD Shelter Poster downloaded (no watermark)." : "Certificate PNG downloaded.");
+  });
+
+  document.getElementById("unlockCertBtn").addEventListener("click", () => {
+    const name = document.getElementById("cardPetName").value.trim() || "Bobi";
+    openDonationModal({ amountUsd: 2, amountMyr: 10, context: "certificate", petKey: "bobi", label: `${name} Supporter Certificate` });
   });
 
   const dialog = document.getElementById("donateModal");
   document.getElementById("modalCloseBtn").addEventListener("click", closeSponsorModal);
-  dialog.addEventListener("click", (e) => {
-    if (e.target === dialog) closeSponsorModal();
-  });
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) closeSponsorModal(); });
+
+  // Fixed: ALL confirmation contexts update live state + receipt toast!
   document.getElementById("confirmDemoBtn").addEventListener("click", () => {
-    if (pendingModalContext === "hd") {
-      hdUnlocked = true;
-      document.getElementById("hdBadge").textContent = "Clean HD unlocked";
-      document.getElementById("hdBadge").className = "status-tag status-ok";
-      document.getElementById("unlockHdBtn").textContent = "Download HD (PNG)";
-      renderCard();
+    const receipt = makeReceiptId();
+    demoTotalMyr += pendingDonation.amountMyr;
+    demoTotalUsd += pendingDonation.amountUsd;
+
+    const qItem = QUEUE_STATE.find((q) => q.key === pendingDonation.petKey);
+    if (qItem) {
+      qItem.fundedMyr = Math.min(DAILY_CAP_MYR, qItem.fundedMyr + pendingDonation.amountMyr);
     }
+
+    if (pendingDonation.context === "certificate") {
+      certReceiptId = receipt;
+      updateCardModeUI();
+      renderCard();
+      showToast(`Demo receipt ${receipt} issued — RM${pendingDonation.amountMyr} (~$${pendingDonation.amountUsd}) routed to shelter care.`);
+    } else {
+      showToast(`Demo sponsorship logged (${receipt}): RM${pendingDonation.amountMyr} (~$${pendingDonation.amountUsd}) for ${pendingDonation.label}.`);
+    }
+    renderUrgentQueue();
     closeSponsorModal();
   });
 
   document.getElementById("budgetSelect").addEventListener("change", updateSimulation);
 
+  renderUrgentQueue();
+  updateCardModeUI();
+
   try {
     const [riskRes, sumRes] = await Promise.all([
-      fetch("./models/adoption_risk_model.json"),
-      fetch("./models/metrics_summary.json"),
+      fetch("./models/adoption_risk_model.json?v=2"),
+      fetch("./models/metrics_summary.json?v=2"),
     ]);
+    if (!riskRes.ok || !sumRes.ok) {
+      throw new Error(`HTTP ${riskRes.status} / ${sumRes.status} loading JSON models`);
+    }
     riskModel = await riskRes.json();
     metricsSummary = await sumRes.json();
 
-    const kb = (metricsSummary.unit_economics.bundle_size_bytes / 1024).toFixed(1);
-    document.getElementById("bundleSizeLabel").textContent = `${kb} KB`;
-    document.getElementById("kpiAuc").textContent =
-      metricsSummary.model_a_adoption_risk.deployed_tabular_nlp_lr.roc_auc.toFixed(4);
-    const sim1k = metricsSummary.allocation_simulation.find((r) => r.budget_usd === 1000);
-    if (sim1k) {
-      document.getElementById("kpiUplift").textContent = `+${sim1k.uplift_pct}%`;
-    }
-
     predictAdoptionRisk();
-    updateSimulation();
-    loadSampleImage("samples/bobi.jpg", "Bobi");
+    populateValidationTab();
+    loadSampleImage("samples/bobi.jpg", "Bobi", "ea159d8da");
+
+    // Eliminate Google Fonts race condition on HTML5 Canvas
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => renderCard());
+    }
   } catch (err) {
     console.error("Model load failed:", err);
+    const banner = document.getElementById("loadErrorBanner");
+    banner.textContent =
+      `Could not load ML model artifacts (${err.message}). Make sure the app is served over HTTP with ./models/*.json accessible.`;
+    banner.hidden = false;
   }
 }
 
